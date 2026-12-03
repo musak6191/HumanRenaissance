@@ -33,6 +33,18 @@ const validArtGroupData = ({ artStyle, interests, artistIds, visibility }) =>
   validStringList(interests) &&
   validArtistIds(artistIds) &&
   validVisibility(visibility);
+const findArtistsInOtherArtGroups = async (artistIds, artGroupId) => {
+  if (artistIds.length === 0) return [];
+
+  const memberships = await prisma.artGroupArtist.findMany({
+    where: {
+      artistId: { in: artistIds },
+      ...(artGroupId ? { artGroupId: { not: artGroupId } } : {}),
+    },
+    select: { artistId: true },
+  });
+  return memberships.map(({ artistId }) => artistId);
+};
 
 router.get("/artgroup", async (request, response) => {
   try {
@@ -48,6 +60,83 @@ router.get("/artgroup", async (request, response) => {
     response.json(artGroupsFromDatabase);
   } catch (error) {
     console.error("Failed to load art groups from the database.", error);
+    response.status(500).json({ message: "Failed to load art groups." });
+  }
+});
+
+router.get("/artgroup/joinable", artistOnly, async (request, response) => {
+  const cursor = request.query.cursor;
+  const take = Number(request.query.take ?? 20);
+  let parsedCursor = null;
+
+  if (
+    !Number.isInteger(take) ||
+    take < 1 ||
+    take > 50 ||
+    (cursor !== undefined && typeof cursor !== "string")
+  ) {
+    response.status(400).json({
+      message: "Art group pagination requires a take from 1 to 50 and a valid cursor.",
+    });
+    return;
+  }
+
+  if (cursor) {
+    try {
+      const value = JSON.parse(cursor);
+      if (typeof value.id !== "string" || !value.id) {
+        throw new Error("Invalid cursor fields.");
+      }
+      parsedCursor = { id: value.id };
+    } catch {
+      response.status(400).json({ message: "The art group cursor is invalid." });
+      return;
+    }
+  }
+
+  try {
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      select: { artGroupId: true },
+    });
+    if (membership) {
+      response.json({
+        artGroups: [],
+        hasMore: false,
+        nextCursor: null,
+        alreadyMember: true,
+      });
+      return;
+    }
+
+    const artGroupsFromDatabase = await prisma.artGroup.findMany({
+      where: {
+        visibility: "public",
+        NOT: { ownerId: request.user.userId },
+        artists: { none: { artistId: request.user.userId } },
+        ...(parsedCursor ? { id: { gt: parsedCursor.id } } : {}),
+      },
+      orderBy: { id: "asc" },
+      take: take + 1,
+      include: {
+        interests: {
+          orderBy: { position: "asc" },
+          take: 3,
+          select: { interest: true },
+        },
+      },
+    });
+    const hasMore = artGroupsFromDatabase.length > take;
+    const artGroups = artGroupsFromDatabase.slice(0, take);
+    const lastArtGroup = artGroups[artGroups.length - 1];
+    response.json({
+      artGroups,
+      hasMore,
+      nextCursor: hasMore && lastArtGroup ? JSON.stringify({ id: lastArtGroup.id }) : null,
+      alreadyMember: false,
+    });
+  } catch (error) {
+    console.error("Failed to load joinable art groups from the database.", error);
     response.status(500).json({ message: "Failed to load art groups." });
   }
 });
@@ -98,6 +187,14 @@ router.post("/artgroup", artistOnly, async (request, response) => {
     return;
   }
   try {
+    const artistsAlreadyInGroups = await findArtistsInOtherArtGroups(artistIds);
+    if (artistsAlreadyInGroups.length > 0) {
+      response.status(409).json({
+        message: "Every artist can only be part of one art group at a time.",
+      });
+      return;
+    }
+
     const artGroup = await prisma.artGroup.create({
       data: {
         id: randomUUID(),
@@ -124,6 +221,12 @@ router.post("/artgroup", artistOnly, async (request, response) => {
 
     response.status(201).json(artGroup);
   } catch (error) {
+    if (error?.code === "P2002") {
+      response.status(409).json({
+        message: "The art group conflicts with an existing group or artist membership.",
+      });
+      return;
+    }
     console.error("Failed to create the art group in the database.", error);
     response.status(500).json({ message: "Failed to create art group." });
   }
@@ -171,6 +274,17 @@ router.put("/artgroup/:id", artistOnly, async (request, response) => {
       return;
     }
 
+    const artistsAlreadyInOtherGroups = await findArtistsInOtherArtGroups(
+      artistIds,
+      request.params.id,
+    );
+    if (artistsAlreadyInOtherGroups.length > 0) {
+      response.status(409).json({
+        message: "Every artist can only be part of one art group at a time.",
+      });
+      return;
+    }
+
     const artGroup = await prisma.artGroup.update({
       where: { id: request.params.id },
       data: {
@@ -198,6 +312,12 @@ router.put("/artgroup/:id", artistOnly, async (request, response) => {
 
     response.json(artGroup);
   } catch (error) {
+    if (error?.code === "P2002") {
+      response.status(409).json({
+        message: "The art group conflicts with an existing group or artist membership.",
+      });
+      return;
+    }
     console.error("Failed to update the art group in the database.", error);
     response.status(500).json({ message: "Failed to update art group." });
   }

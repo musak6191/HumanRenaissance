@@ -7,6 +7,7 @@ export default function CommissionerNavigation({
   onMarket,
   onProfile,
   onChats,
+  onArtGroups,
 }) {
   return (
     <>
@@ -44,6 +45,11 @@ export default function CommissionerNavigation({
             <button className="navigation-link" type="button" onClick={onChats}>
               Chats
             </button>
+            {onArtGroups && (
+              <button className="navigation-link" type="button" onClick={onArtGroups}>
+                Art groups
+              </button>
+            )}
           </nav>
         </div>
       )}

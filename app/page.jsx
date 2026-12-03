@@ -13,6 +13,7 @@ import ProfileArtist from "./myProfile/profileArtist";
 import ChatOverview from "./chats/chatOverview";
 import Chat from "./chats/chat";
 import CallScreen from "./chats/call";
+import ArtgroupOverview from "./artgroup/ArtgroupOverview";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -233,6 +234,10 @@ export default function HomePage() {
             setMenuOpen(false);
             setScreen("chats");
           }}
+          onArtGroups={() => {
+            setMenuOpen(false);
+            setScreen("artgroups");
+          }}
         />
         {callInvitation}
       </>
@@ -269,6 +274,10 @@ export default function HomePage() {
           }}
         />
       );
+    }
+
+    if (screen === "artgroups") {
+      return <ArtgroupOverview navigation={artistNavigation} />;
     }
 
     if (screen === "artist-profile") {
