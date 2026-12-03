@@ -1,38 +1,47 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
-import { getArtist } from "./artist.js";
 import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
 
 const router = express.Router();
 const artistOnly = requireAccountType("artist");
-let artGroups = [];
-const getArtGroup = (id) => artGroups.find((artGroup) => artGroup.id === id);
 const normalizeArtStyle = (artStyle) => artStyle.trim().toLowerCase();
+const maxLogoLength = 2_000_000;
 const validStringList = (values) =>
   values === undefined ||
   (Array.isArray(values) &&
     values.length <= 3 &&
-    values.every((value) => typeof value === "string" && Boolean(value.trim())));
+    values.every((value) => typeof value === "string" && Boolean(value.trim())) &&
+    new Set(values.map((value) => value.trim().toLowerCase())).size === values.length);
 const validArtistIds = (artistIds) =>
   Array.isArray(artistIds) &&
   new Set(artistIds).size === artistIds.length &&
-  artistIds.every((artistId) => typeof artistId === "string" && getArtist(artistId));
+  artistIds.every((artistId) => typeof artistId === "string" && Boolean(artistId.trim()));
+const validLogo = (logo) =>
+  logo === undefined ||
+  (typeof logo === "string" &&
+    logo.length <= maxLogoLength &&
+    /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(logo));
 const validVisibility = (visibility) =>
   ["public", "private", "invitation"].includes(visibility);
 
-const artStyleIsInUse = (artStyle, id) =>
-  artGroups.some(
-    (artGroup) =>
-      artGroup.id !== id &&
-      normalizeArtStyle(artGroup.artStyle) === normalizeArtStyle(artStyle),
-  );
-const validArtGroupData = ({ artStyle, interests, artistIds, visibility }) =>
+const validArtGroupData = ({ artStyle, interests, artistIds, visibility, logo }) =>
   typeof artStyle === "string" &&
   Boolean(artStyle.trim()) &&
   validStringList(interests) &&
   validArtistIds(artistIds) &&
+  validLogo(logo) &&
   validVisibility(visibility);
+const findMissingArtistIds = async (artistIds) => {
+  if (artistIds.length === 0) return [];
+
+  const artists = await prisma.artist.findMany({
+    where: { id: { in: artistIds } },
+    select: { id: true },
+  });
+  const existingArtistIds = new Set(artists.map(({ id }) => id));
+  return artistIds.filter((artistId) => !existingArtistIds.has(artistId));
+};
 const findArtistsInOtherArtGroups = async (artistIds, artGroupId) => {
   if (artistIds.length === 0) return [];
 
@@ -234,27 +243,42 @@ router.post("/artgroup/:id/join", artistOnly, async (request, response) => {
 });
 
 router.post("/artgroup", artistOnly, async (request, response) => {
-  const { artStyle, interests, artistIds, visibility } = request.body;
+  const { artStyle, interests, artistIds, visibility, logo } = request.body;
 
   if (typeof artStyle !== "string" || !artStyle.trim()) {
     response.status(400).json({ message: "An artStyle is required." });
     return;
   }
 
-  if (artStyleIsInUse(artStyle)) {
-    response.status(400).json({ message: "The artStyle is already in use." });
-    return;
-  }
-
-  if (!validArtGroupData({ artStyle, interests, artistIds, visibility })) {
+  if (!validArtGroupData({ artStyle, interests, artistIds, visibility, logo })) {
     response.status(400).json({
       message:
-        "Provide valid interests, artistIds, and visibility. Interests may contain at most 3 items.",
+        "Provide valid interests, artistIds, visibility, and logo. Interests may contain at most 3 items.",
     });
     return;
   }
+  const memberArtistIds = [...new Set([...artistIds, request.user.userId])];
+
   try {
-    const artistsAlreadyInGroups = await findArtistsInOtherArtGroups(artistIds);
+    const artStyles = await prisma.artGroup.findMany({
+      select: { artStyle: true },
+    });
+    if (
+      artStyles.some(
+        (existing) => normalizeArtStyle(existing.artStyle) === normalizeArtStyle(artStyle),
+      )
+    ) {
+      response.status(409).json({ message: "The artStyle is already in use." });
+      return;
+    }
+
+    const missingArtistIds = await findMissingArtistIds(memberArtistIds);
+    if (missingArtistIds.length > 0) {
+      response.status(400).json({ message: "Every group member must have an artist profile." });
+      return;
+    }
+
+    const artistsAlreadyInGroups = await findArtistsInOtherArtGroups(memberArtistIds);
     if (artistsAlreadyInGroups.length > 0) {
       response.status(409).json({
         message: "Every artist can only be part of one art group at a time.",
@@ -268,6 +292,7 @@ router.post("/artgroup", artistOnly, async (request, response) => {
         ownerId: request.user.userId,
         artStyle: artStyle.trim(),
         visibility,
+        logo,
         interests: {
           create: (interests || []).map((interest, position) => ({
             interest: interest.trim(),
@@ -275,7 +300,7 @@ router.post("/artgroup", artistOnly, async (request, response) => {
           })),
         },
         artists: {
-          create: artistIds.map((artistId) => ({
+          create: memberArtistIds.map((artistId) => ({
             artist: { connect: { id: artistId } },
           })),
         },
@@ -324,6 +349,12 @@ router.put("/artgroup/:id", artistOnly, async (request, response) => {
 
     if (!existingArtGroup) {
       response.status(404).json({ message: "Art group not found." });
+      return;
+    }
+
+    const missingArtistIds = await findMissingArtistIds(artistIds);
+    if (missingArtistIds.length > 0) {
+      response.status(400).json({ message: "Every group member must have an artist profile." });
       return;
     }
 

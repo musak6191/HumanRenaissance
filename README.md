@@ -147,3 +147,4 @@ Now I also added the chat screen itself with socket.io, so I use websockets for 
 And as the final part I added video and speech calls with features like screen sharing. For this I used native WebRTC
 
 ## Added a screen to join art groups 03_12_2026
+and create Art groups

@@ -110,6 +110,7 @@ model ArtGroup {
   ownerId    String?             @map("owner_id")
   artStyle   String              @unique @map("art_style")
   visibility String
+  logo       String?
   owner      Registration?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   interests  ArtGroupInterest[]
   artists    ArtGroupArtist[]

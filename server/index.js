@@ -20,6 +20,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use("/api/chat", express.json({ limit: "5mb" }));
+app.use("/api/artgroup", express.json({ limit: "5mb" }));
 app.use(express.json());
 app.use("/api", authRouter);
 app.use("/api", authenticate);

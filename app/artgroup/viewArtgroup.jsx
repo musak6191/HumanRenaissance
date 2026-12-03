@@ -5,7 +5,7 @@ import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
 const accessDescription = {
   public: "Open to artists — you can join immediately.",
-  invitation: "An invitation is required to join.",
+  invitation: "A group admin must accept new members.",
   private: "This group is private and is not open for joining.",
 };
 
@@ -131,7 +131,11 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
       ) : artGroup ? (
         <section className="artgroup-detail-panel" aria-label={`${artGroup.artStyle} art group`}>
           <header className="artgroup-detail-header">
-            <span className="artgroup-detail-avatar" aria-hidden="true" />
+            {artGroup.logo ? (
+              <img className="artgroup-detail-avatar" src={artGroup.logo} alt="" />
+            ) : (
+              <span className="artgroup-detail-avatar" aria-hidden="true" />
+            )}
             <div className="artgroup-detail-heading">
               <h1>{artGroup.artStyle}</h1>
               <p>

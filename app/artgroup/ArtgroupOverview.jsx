@@ -5,7 +5,11 @@ import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
 const pageSize = 20;
 
-export default function ArtgroupOverview({ navigation, onSelectArtgroup }) {
+export default function ArtgroupOverview({
+  navigation,
+  onSelectArtgroup,
+  onCreateArtgroup,
+}) {
   const [artGroups, setArtGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -142,7 +146,11 @@ export default function ArtgroupOverview({ navigation, onSelectArtgroup }) {
                 type="button"
                 onClick={() => onSelectArtgroup(artGroup.id)}
               >
-                <span className="artgroup-avatar" aria-hidden="true" />
+                {artGroup.logo ? (
+                  <img className="artgroup-avatar" src={artGroup.logo} alt="" />
+                ) : (
+                  <span className="artgroup-avatar" aria-hidden="true" />
+                )}
                 <span className="artgroup-item-copy">
                   <span className="artgroup-item-style">{artGroup.artStyle}</span>
                   <span className="artgroup-item-interests">
@@ -173,6 +181,7 @@ export default function ArtgroupOverview({ navigation, onSelectArtgroup }) {
         className="artgroup-create-button"
         type="button"
         aria-label="Create an art group"
+        onClick={onCreateArtgroup}
       >
         +
       </button>

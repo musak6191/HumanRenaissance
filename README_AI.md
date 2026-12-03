@@ -26,9 +26,9 @@ Artists have the fields `surname`, `name`, `biography`, `email`, `passwordHash`,
 
 Registrations are stored in memory and own the user's `email` and `password`. Use `GET`, `POST`, `PUT /api/auth/registration/:id`, and `DELETE /api/auth/registration/:id` for registration management. Artist and commissioner profiles no longer contain authentication fields.
 
-Art groups contain one unique `artStyle`, up to three string values in `interests`, an `artistIds` array, and a `visibility` of `public`, `private`, or `invitation`. Artist IDs must reference existing artists.
+Art groups contain one unique `artStyle`, up to three unique string values in `interests`, an `artistIds` array, a `visibility` of `public`, `private`, or `invitation`, and an optional PNG `logo`. Artist IDs must reference existing artists.
 
-Artist-only art-group endpoints include `GET /api/artgroup/joinable` for cursor-paginated public groups, `GET /api/artgroup/:id` for group details and member counts, and `POST /api/artgroup/:id/join` to join a public group. An artist can belong to only one group at a time; duplicate membership attempts return `409`.
+Artist-only art-group endpoints include `POST /api/artgroup` to create a group, `GET /api/artgroup/joinable` for cursor-paginated public groups, `GET /api/artgroup/:id` for group details and member counts, and `POST /api/artgroup/:id/join` to join a public group. Creating a group adds its owner as the first member and can include a PNG logo as a data URL. An artist can belong to only one group at a time; duplicate membership attempts return `409`.
 
 Chats connect exactly one artist with one commissioner and contain text, picture, or speech-memo messages. Pictures and speech memos are currently stored as string references in RAM; binary file storage and authentication will be added later.
 
