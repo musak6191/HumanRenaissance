@@ -148,3 +148,6 @@ And as the final part I added video and speech calls with features like screen s
 
 ## Added a screen to join art groups 03_12_2026
 and create Art groups
+
+## Added Artboards 03_12_2026
+So art groups are the communites of the app, and for the members of the community to communicate with one another, I implemented the artboard. Every art group has one art board and on it can the rules, goals or news be written. It´s completely up to the art group to custimize it. With this came other architectural decisions like it having no poling or synchronization whatsoever, if people want the newest version, they need to refresh the page.

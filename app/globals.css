@@ -233,7 +233,19 @@ body { margin: 0; }
 .manage-artgroup-no-members { margin: 12px 0; font-size: 15px; }
 .manage-artgroup-manage-button { position: absolute; right: 24px; bottom: 20px; border: 0; padding: 7px 12px; color: #a95700; background: transparent; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 19px; }
 .manage-artgroup-manage-button:disabled { cursor: default; opacity: .6; }
-.manage-artgroup-artboard { display: grid; min-height: 340px; margin-top: 18px; place-items: center; border: 1px solid rgb(74 74 74 / 25%); background: #d9d9d9; color: #4a4a4a; font-size: 22px; }
+.artgroup-board-section { min-width: 0; margin-top: 18px; }
+.artgroup-board-permission { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; font-size: 15px; }
+.artgroup-board-permission input { width: 18px; height: 18px; accent-color: #ff8800; }
+.artgroup-board-canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid rgb(74 74 74 / 25%); background: #fff; touch-action: none; }
+.artgroup-board-canvas.is-editable { cursor: crosshair; }
+.artgroup-board-loading { display: grid; min-height: 300px; place-items: center; border: 1px solid rgb(74 74 74 / 25%); color: #4a4a4a; }
+.artgroup-board-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-height: 42px; }
+.artgroup-board-actions button { border: 0; padding: 6px 10px; color: #a95700; background: transparent; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 16px; }
+.artgroup-board-actions button:disabled { cursor: wait; opacity: .6; }
+.artgroup-board-actions button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
+.artgroup-board-actions span { color: #666; font-size: 13px; }
+.artgroup-board-error, .artgroup-board-members-only { margin: 8px 0; color: #b42318; font-size: 14px; }
+.artgroup-board-members-only { width: min(748px, calc(100% - 40px)); margin: 15px auto; color: #666; text-align: center; }
 .manage-artgroup-status { width: min(780px, calc(100% - 40px)); margin: 80px auto; text-align: center; }
 .manage-artgroup-status p { margin: 0 0 12px; }
 .manage-artgroup-browse { border: 0; padding: 7px 12px; color: #a95700; background: transparent; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 19px; }
@@ -393,7 +405,7 @@ body { margin: 0; }
   .manage-artgroup-heading p { font-size: 14px; }
   .manage-artgroup-members { min-height: 172px; padding: 14px 20px; }
   .manage-artgroup-manage-button { right: 10px; bottom: 14px; }
-  .manage-artgroup-artboard { min-height: 280px; }
+  .artgroup-board-loading { min-height: 220px; }
   .manage-artgroup-status { width: calc(100% - 32px); }
   .administrate-members-content, .administrate-members-back, .administrate-members-status, .administrate-members-error { width: calc(100% - 32px); }
   .administrate-members-title { margin-bottom: 22px; }

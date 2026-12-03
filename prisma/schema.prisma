@@ -112,6 +112,8 @@ model ArtGroup {
   artStyle   String              @unique @map("art_style")
   visibility String
   logo       String?
+  artboard   String?
+  membersCanEditBoard Boolean @default(false) @map("members_can_edit_board")
   owner      Registration?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   interests  ArtGroupInterest[]
   artists    ArtGroupArtist[]

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import ArtgroupBoard from "./ArtgroupBoard";
 
 function getMemberName(artist) {
   return [artist.familyName, artist.surname].filter(Boolean).join(" ") || "Artist";
@@ -144,9 +145,7 @@ export default function ManageArtgroup({
             </button>
           </section>
 
-          <section className="manage-artgroup-artboard" aria-label="Artboard">
-            Artboard
-          </section>
+          <ArtgroupBoard artGroupId={artGroup.id} />
         </div>
       )}
     </main>

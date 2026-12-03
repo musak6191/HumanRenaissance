@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import ArtgroupBoard from "./ArtgroupBoard";
 
 const accessDescription = {
   public: "Open to artists — you can join immediately.",
@@ -184,6 +185,14 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
               <p>{accessDescription[artGroup.visibility] || "Joining information unavailable."}</p>
             </section>
           </div>
+
+          {artGroup.alreadyMember ? (
+            <ArtgroupBoard artGroupId={artGroup.id} />
+          ) : (
+            <p className="artgroup-board-members-only">
+              Join the group to view its community artboard.
+            </p>
+          )}
 
           {error && (
             <p className="artgroup-join-error" role="alert">

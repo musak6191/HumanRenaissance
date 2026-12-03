@@ -7,6 +7,7 @@ const router = express.Router();
 const artistOnly = requireAccountType("artist");
 const normalizeArtStyle = (artStyle) => artStyle.trim().toLowerCase();
 const maxLogoLength = 2_000_000;
+const maxArtboardLength = 2_000_000;
 const validStringList = (values) =>
   values === undefined ||
   (Array.isArray(values) &&
@@ -22,6 +23,11 @@ const validLogo = (logo) =>
   (typeof logo === "string" &&
     logo.length <= maxLogoLength &&
     /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(logo));
+const validArtboard = (artboard) =>
+  typeof artboard === "string" &&
+  artboard.length <= maxArtboardLength &&
+  /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(artboard);
+const omitBoardFields = ({ artboard, membersCanEditBoard, ...artGroup }) => artGroup;
 const validVisibility = (visibility) =>
   ["public", "private", "invitation"].includes(visibility);
 
@@ -66,7 +72,7 @@ router.get("/artgroup", async (request, response) => {
         ],
       },
     });
-    response.json(artGroupsFromDatabase);
+    response.json(artGroupsFromDatabase.map(omitBoardFields));
   } catch (error) {
     console.error("Failed to load art groups from the database.", error);
     response.status(500).json({ message: "Failed to load art groups." });
@@ -136,7 +142,7 @@ router.get("/artgroup/joinable", artistOnly, async (request, response) => {
       },
     });
     const hasMore = artGroupsFromDatabase.length > take;
-    const artGroups = artGroupsFromDatabase.slice(0, take);
+    const artGroups = artGroupsFromDatabase.slice(0, take).map(omitBoardFields);
     const lastArtGroup = artGroups[artGroups.length - 1];
     response.json({
       artGroups,
@@ -254,6 +260,113 @@ router.get("/artgroup/administration", artistOnly, async (request, response) => 
   } catch (error) {
     console.error("Failed to load art group administration.", error);
     response.status(500).json({ message: "Failed to load art group members." });
+  }
+});
+
+router.get("/artgroup/:id/board", artistOnly, async (request, response) => {
+  try {
+    const membership = await prisma.artGroupArtist.findFirst({
+      where: {
+        artGroupId: request.params.id,
+        artistId: request.user.userId,
+      },
+      select: { artGroupId: true },
+    });
+    if (!membership) {
+      response.status(403).json({ message: "Only art group members can view its artboard." });
+      return;
+    }
+
+    const artGroup = await prisma.artGroup.findUnique({
+      where: { id: membership.artGroupId },
+      select: {
+        artboard: true,
+        membersCanEditBoard: true,
+        ownerId: true,
+      },
+    });
+    if (!artGroup) {
+      response.status(404).json({ message: "Art group not found." });
+      return;
+    }
+
+    const isOwner = artGroup.ownerId === request.user.userId;
+    response.json({
+      artboard: artGroup.artboard,
+      isOwner,
+      membersCanEditBoard: artGroup.membersCanEditBoard,
+      canEdit: isOwner || artGroup.membersCanEditBoard,
+    });
+  } catch (error) {
+    console.error("Failed to load the art group artboard.", error);
+    response.status(500).json({ message: "Failed to load artboard." });
+  }
+});
+
+router.put("/artgroup/:id/board", artistOnly, async (request, response) => {
+  const { artboard } = request.body;
+  if (!validArtboard(artboard)) {
+    response.status(400).json({ message: "Provide a valid PNG artboard under 2 MB." });
+    return;
+  }
+
+  try {
+    const artGroup = await prisma.artGroup.findUnique({
+      where: { id: request.params.id },
+      select: {
+        id: true,
+        ownerId: true,
+        membersCanEditBoard: true,
+        artists: {
+          where: { artistId: request.user.userId },
+          select: { artistId: true },
+        },
+      },
+    });
+    if (!artGroup || artGroup.artists.length === 0) {
+      response.status(403).json({ message: "Only art group members can edit its artboard." });
+      return;
+    }
+    if (artGroup.ownerId !== request.user.userId && !artGroup.membersCanEditBoard) {
+      response.status(403).json({ message: "The art group owner has disabled member edits." });
+      return;
+    }
+
+    const updatedArtGroup = await prisma.artGroup.update({
+      where: { id: artGroup.id },
+      data: { artboard },
+      select: { artboard: true },
+    });
+    response.json(updatedArtGroup);
+  } catch (error) {
+    console.error("Failed to save the art group artboard.", error);
+    response.status(500).json({ message: "Failed to save artboard." });
+  }
+});
+
+router.patch("/artgroup/:id/board-permissions", artistOnly, async (request, response) => {
+  const { membersCanEditBoard } = request.body;
+  if (typeof membersCanEditBoard !== "boolean") {
+    response.status(400).json({ message: "membersCanEditBoard must be a boolean." });
+    return;
+  }
+
+  try {
+    const result = await prisma.artGroup.updateMany({
+      where: {
+        id: request.params.id,
+        ownerId: request.user.userId,
+      },
+      data: { membersCanEditBoard },
+    });
+    if (result.count === 0) {
+      response.status(404).json({ message: "Art group not found or you are not its owner." });
+      return;
+    }
+    response.json({ membersCanEditBoard });
+  } catch (error) {
+    console.error("Failed to update artboard permissions.", error);
+    response.status(500).json({ message: "Failed to update artboard permissions." });
   }
 });
 
@@ -446,10 +559,14 @@ router.get("/artgroup/:id", artistOnly, async (request, response) => {
       },
       select: { artistId: true },
     });
+    const alreadyMember = membership?.artGroupId === artGroup.id;
     response.json({
       ...artGroup,
-      alreadyMember: membership?.artGroupId === artGroup.id,
+      artboard: alreadyMember ? artGroup.artboard : null,
+      membersCanEditBoard: alreadyMember ? artGroup.membersCanEditBoard : false,
+      alreadyMember,
       alreadyRequested: Boolean(joinRequest),
+      isOwner: artGroup.ownerId === request.user.userId,
     });
   } catch (error) {
     console.error("Failed to load the art group from the database.", error);
