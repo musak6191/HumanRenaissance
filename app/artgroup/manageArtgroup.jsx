@@ -39,7 +39,11 @@ export default function ManageArtgroup({
         if (!response.ok) {
           throw new Error(result.message || "Unable to load your art group.");
         }
-        if (active) setArtGroup(result.artGroup);
+        if (active && result.artGroup) {
+          setArtGroup(result.artGroup);
+        } else if (active) {
+          onBrowseArtgroups();
+        }
       } catch (requestError) {
         if (active) {
           setError(
@@ -57,7 +61,7 @@ export default function ManageArtgroup({
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [onBrowseArtgroups, retryKey]);
 
   return (
     <main className="prompt-page manage-artgroup-page">

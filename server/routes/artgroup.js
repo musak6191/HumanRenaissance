@@ -265,24 +265,23 @@ router.get("/artgroup/administration", artistOnly, async (request, response) => 
 
 router.get("/artgroup/:id/board", artistOnly, async (request, response) => {
   try {
-    const membership = await prisma.artGroupArtist.findFirst({
+    const artGroup = await prisma.artGroup.findFirst({
       where: {
-        artGroupId: request.params.id,
-        artistId: request.user.userId,
+        id: request.params.id,
+        OR: [
+          { visibility: { in: ["public", "invitation"] } },
+          { ownerId: request.user.userId },
+          { artists: { some: { artistId: request.user.userId } } },
+        ],
       },
-      select: { artGroupId: true },
-    });
-    if (!membership) {
-      response.status(403).json({ message: "Only art group members can view its artboard." });
-      return;
-    }
-
-    const artGroup = await prisma.artGroup.findUnique({
-      where: { id: membership.artGroupId },
       select: {
         artboard: true,
         membersCanEditBoard: true,
         ownerId: true,
+        artists: {
+          where: { artistId: request.user.userId },
+          select: { artistId: true },
+        },
       },
     });
     if (!artGroup) {
@@ -291,11 +290,12 @@ router.get("/artgroup/:id/board", artistOnly, async (request, response) => {
     }
 
     const isOwner = artGroup.ownerId === request.user.userId;
+    const isMember = artGroup.artists.length > 0;
     response.json({
       artboard: artGroup.artboard,
       isOwner,
-      membersCanEditBoard: artGroup.membersCanEditBoard,
-      canEdit: isOwner || artGroup.membersCanEditBoard,
+      membersCanEditBoard: isMember && artGroup.membersCanEditBoard,
+      canEdit: isMember && (isOwner || artGroup.membersCanEditBoard),
     });
   } catch (error) {
     console.error("Failed to load the art group artboard.", error);

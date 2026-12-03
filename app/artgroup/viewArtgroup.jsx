@@ -186,13 +186,10 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
             </section>
           </div>
 
-          {artGroup.alreadyMember ? (
-            <ArtgroupBoard artGroupId={artGroup.id} />
-          ) : (
-            <p className="artgroup-board-members-only">
-              Join the group to view its community artboard.
-            </p>
-          )}
+          <ArtgroupBoard
+            key={artGroup.alreadyMember ? "member" : "visitor"}
+            artGroupId={artGroup.id}
+          />
 
           {error && (
             <p className="artgroup-join-error" role="alert">

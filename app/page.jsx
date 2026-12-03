@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
 import CreateCommission from "./market/commissioner/createCommission";
@@ -69,6 +69,7 @@ export default function HomePage() {
   const [incomingCall, setIncomingCall] = useState(null);
   const screenRef = useRef(screen);
   const callSocketRef = useRef(null);
+  const browseArtgroups = useCallback(() => setScreen("artgroups"), []);
 
   useEffect(() => {
     authFetch(`${apiBaseUrl}/api/auth/me`)
@@ -298,7 +299,7 @@ export default function HomePage() {
       return (
         <ManageArtgroup
           navigation={artistNavigation}
-          onBrowseArtgroups={() => setScreen("artgroups")}
+          onBrowseArtgroups={browseArtgroups}
           onManageMembers={() => setScreen("artgroup-members")}
         />
       );
