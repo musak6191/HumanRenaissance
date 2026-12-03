@@ -1,6 +1,13 @@
 "use client";
 
-export default function CommissionerNavigation({ menuOpen, onToggle, onClose, onMarket, onProfile }) {
+export default function CommissionerNavigation({
+  menuOpen,
+  onToggle,
+  onClose,
+  onMarket,
+  onProfile,
+  onChats,
+}) {
   return (
     <>
       <button
@@ -33,6 +40,9 @@ export default function CommissionerNavigation({ menuOpen, onToggle, onClose, on
             </button>
             <button className="navigation-link" type="button" onClick={onProfile}>
               Profile
+            </button>
+            <button className="navigation-link" type="button" onClick={onChats}>
+              Chats
             </button>
           </nav>
         </div>

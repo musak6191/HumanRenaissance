@@ -9,6 +9,7 @@ import OverviewCommissionArtist from "./market/artist/overviewCommission";
 import ViewCommissionArtist from "./market/artist/viewCommission";
 import ProfileCommissioner from "./myProfile/profileCommissioner";
 import ProfileArtist from "./myProfile/profileArtist";
+import ChatOverview from "./chats/chatOverview";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -115,6 +116,10 @@ export default function HomePage() {
         setMenuOpen(false);
         setScreen("profile");
       }}
+      onChats={() => {
+        setMenuOpen(false);
+        setScreen("chats");
+      }}
     />
   );
 
@@ -132,8 +137,16 @@ export default function HomePage() {
           setMenuOpen(false);
           setScreen("artist-profile");
         }}
+        onChats={() => {
+          setMenuOpen(false);
+          setScreen("chats");
+        }}
       />
     );
+
+    if (screen === "chats") {
+      return <ChatOverview navigation={artistNavigation} />;
+    }
 
     if (screen === "artist-profile") {
       return <ProfileArtist artistId={user.id} navigation={artistNavigation} />;
@@ -165,6 +178,10 @@ export default function HomePage() {
         }}
       />
     );
+  }
+
+  if (screen === "chats") {
+    return <ChatOverview navigation={navigation} />;
   }
 
   if (screen === "commissions") {

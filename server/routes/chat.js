@@ -3,16 +3,22 @@ import { randomUUID } from "node:crypto";
 import prisma from "../prisma.js";
 
 const router = express.Router();
-let chats = [];
-const isParticipant = (request, artistId, commissionerId) =>
-  request.user.userId === artistId || request.user.userId === commissionerId;
-
-const getChat = (id) => chats.find((chat) => chat.id === id);
-const hasParticipants = (artistId, commissionerId) =>
-  typeof artistId === "string" &&
-  typeof commissionerId === "string" &&
-  Boolean(artistId) &&
-  Boolean(commissionerId);
+const activeCommissionWhere = (user) => {
+  if (user.accountType === "artist") {
+    return {
+      started: true,
+      artists: { some: { artistId: user.userId } },
+    };
+  }
+  if (user.accountType === "commissioner") {
+    return { started: true, commissionerId: user.userId };
+  }
+  return null;
+};
+const activeChatWhere = (id, user) => ({
+  id,
+  commission: { is: activeCommissionWhere(user) },
+});
 const validMessageType = (type) => ["text", "picture", "speechMemo"].includes(type);
 const hasMessageContent = ({ type, content, picture, speechMemo }) => {
   if (type === "text") return typeof content === "string" && Boolean(content.trim());
@@ -21,15 +27,66 @@ const hasMessageContent = ({ type, content, picture, speechMemo }) => {
 };
 
 router.get("/chat", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only artists and commissioners can access chats." });
+    return;
+  }
+
+  const hasPagination = request.query.skip !== undefined || request.query.take !== undefined;
+  const skip = Number(request.query.skip ?? 0);
+  const take = Number(request.query.take ?? 20);
+
+  if (
+    hasPagination &&
+    (!Number.isInteger(skip) ||
+      skip < 0 ||
+      !Number.isInteger(take) ||
+      take < 1 ||
+      take > 50)
+  ) {
+    response.status(400).json({ message: "Chat pagination must use a non-negative skip and a take from 1 to 50." });
+    return;
+  }
+
   try {
     const chatsFromDatabase = await prisma.chat.findMany({
-      where: {
-        OR: [
-          { artistId: request.user.userId },
-          { commissionerId: request.user.userId },
-        ],
+      where: { commission: { is: commissionWhere } },
+      ...(hasPagination ? { skip, take } : {}),
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      include: {
+        commission: {
+          select: {
+            id: true,
+            prompt: true,
+            fusionCommission: true,
+            commissioner: {
+              select: { id: true, surname: true, familyName: true },
+            },
+            artists: {
+              orderBy: { artistId: "asc" },
+              include: {
+                artist: {
+                  select: {
+                    id: true,
+                    surname: true,
+                    familyName: true,
+                    portfolioPictures: {
+                      orderBy: { position: "asc" },
+                      take: 1,
+                      select: { objectKey: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        messages: {
+          orderBy: { sentAt: "desc" },
+          ...(hasPagination ? { take: 1 } : {}),
+        },
       },
-      include: { messages: true },
     });
     response.json(chatsFromDatabase);
   } catch (error) {
@@ -39,20 +96,31 @@ router.get("/chat", async (request, response) => {
 });
 
 router.get("/chat/:id", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only artists and commissioners can access chats." });
+    return;
+  }
+
   try {
     const chat = await prisma.chat.findFirst({
-      where: {
-        id: request.params.id,
-        OR: [
-          { artistId: request.user.userId },
-          { commissionerId: request.user.userId },
-        ],
+      where: activeChatWhere(request.params.id, request.user),
+      include: {
+        commission: {
+          select: {
+            id: true,
+            prompt: true,
+            fusionCommission: true,
+            commissionerId: true,
+            artists: { select: { artistId: true } },
+          },
+        },
+        messages: { orderBy: { sentAt: "asc" } },
       },
-      include: { messages: true },
     });
 
     if (!chat) {
-      response.status(404).json({ message: "Chat not found." });
+      response.status(404).json({ message: "Chat not found or its commission is no longer active." });
       return;
     }
 
@@ -63,68 +131,34 @@ router.get("/chat/:id", async (request, response) => {
   }
 });
 
-router.post("/chat", async (request, response) => {
-  const { artistId, commissionerId } = request.body;
-
-  if (!hasParticipants(artistId, commissionerId)) {
-    response.status(400).json({
-      message: "A valid artistId and commissionerId are required.",
-    });
-    return;
-  }
-  if (!isParticipant(request, artistId, commissionerId)) {
-    response.status(403).json({ message: "You must participate in the chat." });
-    return;
-  }
-
-  try {
-    const [artist, commissioner] = await Promise.all([
-      prisma.artist.findUnique({ where: { id: artistId }, select: { id: true } }),
-      prisma.commissioner.findUnique({
-        where: { id: commissionerId },
-        select: { id: true },
-      }),
-    ]);
-
-    if (!artist || !commissioner) {
-      response.status(400).json({
-        message: "A valid artistId and commissionerId are required.",
-      });
-      return;
-    }
-
-    const chat = await prisma.chat.create({
-      data: {
-        id: randomUUID(),
-        artist: { connect: { id: artistId } },
-        commissioner: { connect: { id: commissionerId } },
-        createdAt: new Date(),
-      },
-      include: { messages: true },
-    });
-
-    response.status(201).json(chat);
-  } catch (error) {
-    console.error("Failed to create the chat in the database.", error);
-    response.status(500).json({ message: "Failed to create chat." });
-  }
+router.post("/chat", (_request, response) => {
+  response.status(405).json({
+    message: "Chats are created automatically when a commission becomes active.",
+  });
 });
 
 router.post("/chat/:id/message", async (request, response) => {
   const { senderId, senderType, type, content, picture, speechMemo } = request.body;
+  if (!activeCommissionWhere(request.user)) {
+    response.status(403).json({ message: "Only artists and commissioners can send chat messages." });
+    return;
+  }
 
   try {
-    const chat = await prisma.chat.findUnique({
-      where: { id: request.params.id },
-      select: { artistId: true, commissionerId: true },
+    const chat = await prisma.chat.findFirst({
+      where: activeChatWhere(request.params.id, request.user),
+      select: {
+        commission: {
+          select: {
+            commissionerId: true,
+            artists: { select: { artistId: true } },
+          },
+        },
+      },
     });
 
     if (!chat) {
-      response.status(404).json({ message: "Chat not found." });
-      return;
-    }
-    if (!isParticipant(request, chat.artistId, chat.commissionerId)) {
-      response.status(403).json({ message: "You cannot access this chat." });
+      response.status(404).json({ message: "Chat not found or its commission is no longer active." });
       return;
     }
     if (senderId !== request.user.userId) {
@@ -132,25 +166,22 @@ router.post("/chat/:id/message", async (request, response) => {
       return;
     }
 
-    if (
-      !validMessageType(type) ||
-      !hasMessageContent({ type, content, picture, speechMemo })
-    ) {
-      response.status(400).json({
-        message:
-          "Provide a participating sender and a valid text, picture, or speechMemo message.",
-      });
+    const senderIsParticipant =
+      (request.user.accountType === "commissioner" &&
+        senderType === "commissioner" &&
+        senderId === chat.commission.commissionerId) ||
+      (request.user.accountType === "artist" &&
+        senderType === "artist" &&
+        chat.commission.artists.some(({ artistId }) => artistId === senderId));
+
+    if (!senderIsParticipant) {
+      response.status(403).json({ message: "Only assigned commission participants can send messages." });
       return;
     }
 
-    const senderIsParticipant =
-      (senderType === "artist" && senderId === chat.artistId) ||
-      (senderType === "commissioner" && senderId === chat.commissionerId);
-
-    if (!senderIsParticipant) {
+    if (!validMessageType(type) || !hasMessageContent({ type, content, picture, speechMemo })) {
       response.status(400).json({
-        message:
-          "Provide a participating sender and a valid text, picture, or speechMemo message.",
+        message: "Provide a valid text, picture, or speechMemo message.",
       });
       return;
     }
@@ -176,70 +207,12 @@ router.post("/chat/:id/message", async (request, response) => {
   }
 });
 
-router.put("/chat/:id", async (request, response) => {
-  const { artistId, commissionerId } = request.body;
-
-  if (!hasParticipants(artistId, commissionerId)) {
-    response.status(400).json({
-      message: "A valid artistId and commissionerId are required.",
-    });
-    return;
-  }
-  try {
-    const existingChat = await prisma.chat.findUnique({
-      where: { id: request.params.id },
-    });
-
-    if (!existingChat) {
-      response.status(404).json({ message: "Chat not found." });
-      return;
-    }
-    if (!isParticipant(request, existingChat.artistId, existingChat.commissionerId)) {
-      response.status(403).json({ message: "You cannot update this chat." });
-      return;
-    }
-
-    if (
-      artistId !== existingChat.artistId ||
-      commissionerId !== existingChat.commissionerId
-    ) {
-      response.status(403).json({
-        message: "Chat participants cannot be changed.",
-      });
-      return;
-    }
-
-    response.json(existingChat);
-  } catch (error) {
-    console.error("Failed to update the chat in the database.", error);
-    response.status(500).json({ message: "Failed to update chat." });
-  }
+router.put("/chat/:id", (_request, response) => {
+  response.status(405).json({ message: "Chat participants are controlled by their commission." });
 });
 
-router.delete("/chat/:id", async (request, response) => {
-  try {
-    const chat = await prisma.chat.findUnique({
-      where: { id: request.params.id },
-    });
-
-    if (!chat) {
-      response.status(404).json({ message: "Chat not found." });
-      return;
-    }
-    if (!isParticipant(request, chat.artistId, chat.commissionerId)) {
-      response.status(403).json({ message: "You cannot delete this chat." });
-      return;
-    }
-
-    await prisma.chat.delete({
-      where: { id: request.params.id },
-    });
-
-    response.status(204).send();
-  } catch (error) {
-    console.error("Failed to delete the chat from the database.", error);
-    response.status(500).json({ message: "Failed to delete chat." });
-  }
+router.delete("/chat/:id", (_request, response) => {
+  response.status(405).json({ message: "Chats are managed by their commission." });
 });
 
 export default router;

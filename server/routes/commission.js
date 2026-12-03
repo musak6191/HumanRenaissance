@@ -106,9 +106,12 @@ const hasValidCommissionUpdateDetails = ({
   Array.isArray(artistIds) &&
   new Set(artistIds).size === artistIds.length &&
   artistIds.every((artistId) => typeof artistId === "string") &&
-  (artistIds.length === 0 ||
-    (artistIds.length >= 1 &&
-      (fusionCommission ? artistIds.length >= 2 : artistIds.length === 1)));
+  (started
+    ? fusionCommission
+      ? artistIds.length >= 2
+      : artistIds.length === 1
+    : artistIds.length === 0 ||
+      (fusionCommission ? artistIds.length >= 2 : artistIds.length === 1));
 
 router.get(["/commission", "/commissions"], async (request, response) => {
   try {
@@ -375,6 +378,10 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
           id: request.params.id,
           commissionerId: request.user.userId,
         },
+        include: {
+          artists: { select: { artistId: true } },
+          applicants: { select: { artistId: true } },
+        },
       }),
       prisma.commissioner.findUnique({ where: { id: commissionerId } }),
       prisma.artist.findMany({
@@ -388,6 +395,11 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
       return;
     }
 
+    if (fusionCommission !== existingCommission.fusionCommission) {
+      response.status(400).json({ message: "A commission's fusion setting cannot be changed after creation." });
+      return;
+    }
+
     if (!commissioner || artists.length !== artistIds.length) {
       response.status(400).json({
         message:
@@ -396,27 +408,59 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
       return;
     }
 
-    const updatedCommission = await prisma.commission.update({
-      where: { id: request.params.id },
-      data: {
-        commissioner: { connect: { id: commissionerId } },
-        prompt: prompt.trim(),
-        budget,
-        timeline,
-        started,
-        fusionCommission,
-        startedAt: started ? startedAt || existingCommission.startedAt || new Date() : null,
-        artists: {
-          deleteMany: {},
-          create: artistIds.map((artistId) => ({
-            artist: { connect: { id: artistId } },
-          })),
+    const eligibleArtistIds = new Set([
+      ...existingCommission.artists.map(({ artistId }) => artistId),
+      ...existingCommission.applicants.map(({ artistId }) => artistId),
+    ]);
+    if (!artistIds.every((artistId) => eligibleArtistIds.has(artistId))) {
+      response.status(400).json({
+        message: "Only artists who applied to this commission can be assigned.",
+      });
+      return;
+    }
+
+    const updatedCommission = await prisma.$transaction(async (transaction) => {
+      const commission = await transaction.commission.update({
+        where: { id: request.params.id },
+        data: {
+          commissioner: { connect: { id: commissionerId } },
+          prompt: prompt.trim(),
+          budget,
+          timeline,
+          started,
+          fusionCommission,
+          startedAt: started ? startedAt || existingCommission.startedAt || new Date() : null,
+          artists: {
+            deleteMany: {},
+            create: artistIds.map((artistId) => ({
+              artist: { connect: { id: artistId } },
+            })),
+          },
         },
-      },
-      include: {
-        artists: true,
-        applicants: true,
-      },
+        include: {
+          artists: true,
+          applicants: true,
+        },
+      });
+
+      if (started) {
+        await transaction.chat.upsert({
+          where: { commissionId: commission.id },
+          create: {
+            id: randomUUID(),
+            artistId: artistIds[0],
+            commissionerId,
+            commissionId: commission.id,
+            createdAt: new Date(),
+          },
+          update: {
+            artistId: artistIds[0],
+            commissionerId,
+          },
+        });
+      }
+
+      return commission;
     });
 
     response.json(updatedCommission);

@@ -136,3 +136,7 @@ So I got my designs in Figma ready to be implemented and here is the list of scr
 
 So I know to make the difference between storing ground data in a future PostGre and storing picture meta data in a S3 Object store, for that I overhauled the Artist API as well as it´s Prisma data, so it is more S3-suitable.
 Also I am implementing new screens like the market and profile screens for artists.
+
+## Added an chat overview screen as first step of implementing chat functions 03_12_2026
+
+I also changed the architectural rules so people can only chat with one another, if they have an open commission with one another.
