@@ -17,6 +17,7 @@ import ArtgroupOverview from "./artgroup/ArtgroupOverview";
 import ViewArtgroup from "./artgroup/viewArtgroup";
 import CreateArtgroup from "./artgroup/createArtgroup";
 import ManageArtgroup from "./artgroup/manageArtgroup";
+import AdministrateMembers from "./artgroup/administrateMemebers";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -298,6 +299,16 @@ export default function HomePage() {
         <ManageArtgroup
           navigation={artistNavigation}
           onBrowseArtgroups={() => setScreen("artgroups")}
+          onManageMembers={() => setScreen("artgroup-members")}
+        />
+      );
+    }
+
+    if (screen === "artgroup-members") {
+      return (
+        <AdministrateMembers
+          navigation={artistNavigation}
+          onBack={() => setScreen("artgroup-manage")}
         />
       );
     }

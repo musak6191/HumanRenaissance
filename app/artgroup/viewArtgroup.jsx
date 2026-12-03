@@ -5,7 +5,7 @@ import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
 const accessDescription = {
   public: "Open to artists — you can join immediately.",
-  invitation: "A group admin must accept new members.",
+  invitation: "The group owner must accept new members.",
   private: "This group is private and is not open for joining.",
 };
 
@@ -51,7 +51,13 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
   }, [artGroupId, retryKey]);
 
   async function joinArtgroup() {
-    if (!artGroup || joining || artGroup.alreadyMember || artGroup.visibility !== "public") {
+    if (
+      !artGroup ||
+      joining ||
+      artGroup.alreadyMember ||
+      artGroup.alreadyRequested ||
+      !["public", "invitation"].includes(artGroup.visibility)
+    ) {
       return;
     }
 
@@ -65,18 +71,27 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
       const result = await response.json();
       if (!response.ok) {
         if (response.status === 409) {
-          setArtGroup((current) =>
-            current ? { ...current, alreadyMember: true } : current,
-          );
+          setArtGroup((current) => {
+            if (!current) return current;
+            return result.message === "Your request is already pending."
+              ? { ...current, alreadyRequested: true }
+              : { ...current, alreadyMember: true };
+          });
         }
         throw new Error(result.message || "Unable to join this art group.");
       }
 
-      setArtGroup((current) => ({
-        ...current,
-        alreadyMember: true,
-        _count: { ...current._count, artists: current._count.artists + 1 },
-      }));
+      if (result.requested) {
+        setArtGroup((current) =>
+          current ? { ...current, alreadyRequested: true } : current,
+        );
+      } else {
+        setArtGroup((current) => ({
+          ...current,
+          alreadyMember: true,
+          _count: { ...current._count, artists: current._count.artists + 1 },
+        }));
+      }
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -89,16 +104,22 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
   }
 
   const memberCount = artGroup?._count?.artists ?? 0;
-  const canJoin = artGroup?.visibility === "public" && !artGroup?.alreadyMember;
-  const joinButtonLabel = joining
-    ? "Joining..."
-    : artGroup?.alreadyMember
-      ? "Already a member"
-      : canJoin
-        ? "Join"
-        : artGroup?.visibility === "invitation"
-          ? "Invitation required"
-          : "Private group";
+  const canJoin =
+    ["public", "invitation"].includes(artGroup?.visibility) &&
+    !artGroup?.alreadyMember &&
+    !artGroup?.alreadyRequested;
+  let joinButtonLabel = "Private group";
+  if (joining) {
+    joinButtonLabel = "Joining...";
+  } else if (artGroup?.alreadyMember) {
+    joinButtonLabel = "Already a member";
+  } else if (artGroup?.alreadyRequested) {
+    joinButtonLabel = "Request sent";
+  } else if (canJoin) {
+    joinButtonLabel = artGroup.visibility === "invitation" ? "Request to join" : "Join";
+  } else if (artGroup?.visibility === "invitation") {
+    joinButtonLabel = "Invitation required";
+  }
 
   return (
     <main className="prompt-page artgroup-detail-page">

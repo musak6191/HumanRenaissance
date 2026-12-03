@@ -120,7 +120,7 @@ router.get("/artgroup/joinable", artistOnly, async (request, response) => {
 
     const artGroupsFromDatabase = await prisma.artGroup.findMany({
       where: {
-        visibility: "public",
+        visibility: { in: ["public", "invitation"] },
         NOT: { ownerId: request.user.userId },
         artists: { none: { artistId: request.user.userId } },
         ...(parsedCursor ? { id: { gt: parsedCursor.id } } : {}),
@@ -188,13 +188,233 @@ router.get("/artgroup/mine", artistOnly, async (request, response) => {
   }
 });
 
+router.get("/artgroup/administration", artistOnly, async (request, response) => {
+  try {
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      select: { artGroupId: true },
+    });
+    if (!membership) {
+      response.json({ artGroup: null });
+      return;
+    }
+
+    const artGroup = await prisma.artGroup.findUnique({
+      where: { id: membership.artGroupId },
+      include: {
+        artists: {
+          orderBy: { artistId: "asc" },
+          include: {
+            artist: {
+              select: {
+                id: true,
+                surname: true,
+                familyName: true,
+                portfolioPictures: {
+                  orderBy: { position: "asc" },
+                  take: 1,
+                  select: { objectKey: true },
+                },
+              },
+            },
+          },
+        },
+        _count: { select: { artists: true } },
+      },
+    });
+    if (!artGroup) {
+      response.status(404).json({ message: "Art group not found." });
+      return;
+    }
+
+    const isOwner = artGroup.ownerId === request.user.userId;
+    const joinRequests =
+      isOwner && artGroup.visibility === "invitation"
+        ? await prisma.artGroupJoinRequest.findMany({
+            where: { artGroupId: artGroup.id },
+            orderBy: { requestedAt: "asc" },
+            include: {
+              artist: {
+                select: {
+                  id: true,
+                  surname: true,
+                  familyName: true,
+                  portfolioPictures: {
+                    orderBy: { position: "asc" },
+                    take: 1,
+                    select: { objectKey: true },
+                  },
+                },
+              },
+            },
+          })
+        : [];
+
+    response.json({ artGroup, isOwner, joinRequests });
+  } catch (error) {
+    console.error("Failed to load art group administration.", error);
+    response.status(500).json({ message: "Failed to load art group members." });
+  }
+});
+
+router.post(
+  "/artgroup/:id/requests/:artistId/accept",
+  artistOnly,
+  async (request, response) => {
+    try {
+      const artGroup = await prisma.artGroup.findFirst({
+        where: {
+          id: request.params.id,
+          ownerId: request.user.userId,
+          visibility: "invitation",
+        },
+        select: { id: true },
+      });
+      if (!artGroup) {
+        response.status(404).json({ message: "Invitation-only art group not found." });
+        return;
+      }
+
+      const joinRequest = await prisma.artGroupJoinRequest.findUnique({
+        where: {
+          artGroupId_artistId: {
+            artGroupId: artGroup.id,
+            artistId: request.params.artistId,
+          },
+        },
+        select: { artistId: true },
+      });
+      if (!joinRequest) {
+        response.status(404).json({ message: "Join request not found." });
+        return;
+      }
+
+      const membership = await prisma.artGroupArtist.findUnique({
+        where: { artistId: request.params.artistId },
+        select: { artGroupId: true },
+      });
+      if (membership) {
+        response.status(409).json({
+          message: "This artist is already part of an art group.",
+        });
+        return;
+      }
+
+      await prisma.$transaction([
+        prisma.artGroupArtist.create({
+          data: {
+            artGroupId: artGroup.id,
+            artistId: request.params.artistId,
+          },
+        }),
+        prisma.artGroupJoinRequest.delete({
+          where: {
+            artGroupId_artistId: {
+              artGroupId: artGroup.id,
+              artistId: request.params.artistId,
+            },
+          },
+        }),
+      ]);
+      response.json({ accepted: true });
+    } catch (error) {
+      if (error?.code === "P2002") {
+        response.status(409).json({
+          message: "This artist is already part of an art group.",
+        });
+        return;
+      }
+      console.error("Failed to accept the art group join request.", error);
+      response.status(500).json({ message: "Failed to accept join request." });
+    }
+  },
+);
+
+router.delete(
+  "/artgroup/:id/requests/:artistId",
+  artistOnly,
+  async (request, response) => {
+    try {
+      const artGroup = await prisma.artGroup.findFirst({
+        where: {
+          id: request.params.id,
+          ownerId: request.user.userId,
+          visibility: "invitation",
+        },
+        select: { id: true },
+      });
+      if (!artGroup) {
+        response.status(404).json({ message: "Invitation-only art group not found." });
+        return;
+      }
+
+      const result = await prisma.artGroupJoinRequest.deleteMany({
+        where: {
+          artGroupId: artGroup.id,
+          artistId: request.params.artistId,
+        },
+      });
+      if (result.count === 0) {
+        response.status(404).json({ message: "Join request not found." });
+        return;
+      }
+
+      response.status(204).send();
+    } catch (error) {
+      console.error("Failed to decline the art group join request.", error);
+      response.status(500).json({ message: "Failed to decline join request." });
+    }
+  },
+);
+
+router.delete(
+  "/artgroup/:id/members/:artistId",
+  artistOnly,
+  async (request, response) => {
+    if (request.params.artistId === request.user.userId) {
+      response.status(400).json({ message: "The group owner cannot remove themselves." });
+      return;
+    }
+
+    try {
+      const artGroup = await prisma.artGroup.findFirst({
+        where: {
+          id: request.params.id,
+          ownerId: request.user.userId,
+        },
+        select: { id: true },
+      });
+      if (!artGroup) {
+        response.status(404).json({ message: "Art group not found." });
+        return;
+      }
+
+      const result = await prisma.artGroupArtist.deleteMany({
+        where: {
+          artGroupId: artGroup.id,
+          artistId: request.params.artistId,
+        },
+      });
+      if (result.count === 0) {
+        response.status(404).json({ message: "Art group member not found." });
+        return;
+      }
+
+      response.status(204).send();
+    } catch (error) {
+      console.error("Failed to remove the art group member.", error);
+      response.status(500).json({ message: "Failed to remove art group member." });
+    }
+  },
+);
+
 router.get("/artgroup/:id", artistOnly, async (request, response) => {
   try {
     const artGroup = await prisma.artGroup.findFirst({
       where: {
         id: request.params.id,
         OR: [
-          { visibility: "public" },
+          { visibility: { in: ["public", "invitation"] } },
           { ownerId: request.user.userId },
           { artists: { some: { artistId: request.user.userId } } },
         ],
@@ -217,7 +437,20 @@ router.get("/artgroup/:id", artistOnly, async (request, response) => {
       where: { artistId: request.user.userId },
       select: { artGroupId: true },
     });
-    response.json({ ...artGroup, alreadyMember: Boolean(membership) });
+    const joinRequest = await prisma.artGroupJoinRequest.findUnique({
+      where: {
+        artGroupId_artistId: {
+          artGroupId: artGroup.id,
+          artistId: request.user.userId,
+        },
+      },
+      select: { artistId: true },
+    });
+    response.json({
+      ...artGroup,
+      alreadyMember: membership?.artGroupId === artGroup.id,
+      alreadyRequested: Boolean(joinRequest),
+    });
   } catch (error) {
     console.error("Failed to load the art group from the database.", error);
     response.status(500).json({ message: "Failed to load art group." });
@@ -229,11 +462,10 @@ router.post("/artgroup/:id/join", artistOnly, async (request, response) => {
     const artGroup = await prisma.artGroup.findFirst({
       where: {
         id: request.params.id,
-        visibility: "public",
       },
-      select: { id: true },
+      select: { id: true, visibility: true },
     });
-    if (!artGroup) {
+    if (!artGroup || !["public", "invitation"].includes(artGroup.visibility)) {
       response.status(404).json({ message: "This art group is not open for joining." });
       return;
     }
@@ -258,6 +490,25 @@ router.post("/artgroup/:id/join", artistOnly, async (request, response) => {
             ? "You are already a member of this art group."
             : "You can only be part of one art group at a time.",
       });
+      return;
+    }
+
+    if (artGroup.visibility === "invitation") {
+      try {
+        await prisma.artGroupJoinRequest.create({
+          data: {
+            artGroupId: artGroup.id,
+            artistId: request.user.userId,
+          },
+        });
+      } catch (error) {
+        if (error?.code === "P2002") {
+          response.status(409).json({ message: "Your request is already pending." });
+          return;
+        }
+        throw error;
+      }
+      response.status(202).json({ artGroupId: artGroup.id, requested: true });
       return;
     }
 

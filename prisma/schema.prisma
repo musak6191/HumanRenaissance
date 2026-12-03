@@ -29,6 +29,7 @@ model Artist {
   commissions            CommissionArtist[]
   commissionApplications CommissionApplicant[]
   artGroupMembership     ArtGroupArtist?
+  artGroupJoinRequests   ArtGroupJoinRequest[]
   chats                  Chat[]
 
   @@map("artists")
@@ -114,6 +115,7 @@ model ArtGroup {
   owner      Registration?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   interests  ArtGroupInterest[]
   artists    ArtGroupArtist[]
+  joinRequests ArtGroupJoinRequest[]
 
   @@index([ownerId])
   @@map("art_groups")
@@ -139,6 +141,18 @@ model ArtGroupArtist {
   @@id([artGroupId, artistId])
   @@index([artistId])
   @@map("art_group_artists")
+}
+
+model ArtGroupJoinRequest {
+  artGroupId  String   @map("art_group_id")
+  artistId    String   @map("artist_id")
+  requestedAt DateTime @default(now()) @map("requested_at")
+  artGroup    ArtGroup @relation(fields: [artGroupId], references: [id], onDelete: Cascade)
+  artist      Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([artGroupId, artistId])
+  @@index([artistId])
+  @@map("art_group_join_requests")
 }
 
 model Chat {

@@ -16,7 +16,11 @@ function getInitials(name) {
     .join("");
 }
 
-export default function ManageArtgroup({ navigation, onBrowseArtgroups }) {
+export default function ManageArtgroup({
+  navigation,
+  onBrowseArtgroups,
+  onManageMembers,
+}) {
   const [artGroup, setArtGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -134,8 +138,7 @@ export default function ManageArtgroup({ navigation, onBrowseArtgroups }) {
             <button
               className="manage-artgroup-manage-button"
               type="button"
-              disabled
-              title="Member management is coming soon."
+              onClick={onManageMembers}
             >
               Manage
             </button>

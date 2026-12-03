@@ -238,6 +238,34 @@ body { margin: 0; }
 .manage-artgroup-status p { margin: 0 0 12px; }
 .manage-artgroup-browse { border: 0; padding: 7px 12px; color: #a95700; background: transparent; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 19px; }
 .manage-artgroup-browse:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
+.administrate-members-page { padding-bottom: 30px; }
+.administrate-members-back { display: block; width: min(780px, calc(100% - 40px)); margin: 22px auto 16px; border: 0; padding: 6px 0; color: #a95700; background: transparent; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 16px; text-align: left; }
+.administrate-members-back:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
+.administrate-members-content { width: min(780px, calc(100% - 40px)); margin: 0 auto; }
+.administrate-members-title { margin: 0 auto 30px; }
+.administrate-members-title h1 { margin: 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 30px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
+.administrate-members-title p { margin: 2px 0 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 17px; }
+.administrate-members-box { min-height: 178px; margin-bottom: 20px; border: 1px solid rgb(74 74 74 / 20%); padding: 16px 70px 20px; }
+.administrate-members-box h2 { display: table; margin: 0 0 18px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); background-image: linear-gradient(transparent 58%, rgb(255 136 0 / 58%) 58%, rgb(255 136 0 / 58%) 92%, transparent 92%); }
+.administrate-members-list { display: grid; gap: 7px; margin: 0; padding: 0 0 0 18px; list-style: none; }
+.administrate-members-list li { display: flex; align-items: center; gap: 9px; min-height: 30px; font-size: 15px; }
+.administrate-members-number { flex: 0 0 20px; text-align: right; }
+.administrate-members-list img, .administrate-member-fallback { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.administrate-member-fallback { display: grid; place-items: center; color: #a95700; background: rgb(255 136 0 / 16%); font-size: 11px; }
+.administrate-member-name { min-width: 0; flex: 1; }
+.administrate-member-actions { display: flex; align-items: center; gap: 24px; }
+.administrate-member-actions button { width: 28px; height: 30px; border: 0; padding: 0; background: transparent; cursor: pointer; font-size: 25px; line-height: 1; }
+.administrate-member-actions button:disabled { cursor: wait; opacity: .5; }
+.administrate-decline-button { color: #e60000; }
+.administrate-accept-button { color: #d97700; }
+.administrate-member-actions button:focus-visible, .administrate-kick-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
+.administrate-members-empty { margin: 0 0 0 18px; font-size: 15px; }
+.administrate-owner-label { margin-left: 9px; color: #777; font-size: 13px; }
+.administrate-kick-button { border: 0; padding: 4px 8px; color: #e60000; background: transparent; cursor: pointer; font-size: 15px; }
+.administrate-kick-button:disabled { cursor: wait; opacity: .5; }
+.administrate-members-error, .administrate-members-status { width: min(780px, calc(100% - 40px)); margin: 22px auto; color: #b42318; text-align: center; }
+.administrate-members-status { color: #4a4a4a; }
+.administrate-members-status p { margin: 0 0 10px; }
 .artgroup-back-button { display: block; width: min(780px, calc(100% - 40px)); margin: 20px auto 12px; border: 0; padding: 6px 0; color: #a95700; background: transparent; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 17px; text-align: left; }
 .artgroup-back-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
 .artgroup-detail-panel { width: min(780px, calc(100% - 40px)); min-height: 515px; margin: 0 auto; overflow: hidden; box-shadow: inset 0 1px 5px rgb(74 74 74 / 28%); }
@@ -367,6 +395,12 @@ body { margin: 0; }
   .manage-artgroup-manage-button { right: 10px; bottom: 14px; }
   .manage-artgroup-artboard { min-height: 280px; }
   .manage-artgroup-status { width: calc(100% - 32px); }
+  .administrate-members-content, .administrate-members-back, .administrate-members-status, .administrate-members-error { width: calc(100% - 32px); }
+  .administrate-members-title { margin-bottom: 22px; }
+  .administrate-members-title h1 { font-size: 27px; }
+  .administrate-members-box { min-height: 150px; padding: 16px 18px; }
+  .administrate-members-list { padding-left: 0; }
+  .administrate-member-actions { gap: 12px; }
   .artgroup-detail-info { gap: 20px; padding: 24px; }
   .artgroup-join-error, .artgroup-join-success { padding-right: 24px; padding-left: 24px; }
   .prompt-form { width: min(100% - 32px, 748px); margin-top: 32px; }
