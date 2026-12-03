@@ -150,6 +150,44 @@ router.get("/artgroup/joinable", artistOnly, async (request, response) => {
   }
 });
 
+router.get("/artgroup/mine", artistOnly, async (request, response) => {
+  try {
+    const artGroup = await prisma.artGroup.findFirst({
+      where: { artists: { some: { artistId: request.user.userId } } },
+      include: {
+        interests: {
+          orderBy: { position: "asc" },
+          select: { interest: true },
+        },
+        artists: {
+          orderBy: { artistId: "asc" },
+          take: 4,
+          include: {
+            artist: {
+              select: {
+                id: true,
+                surname: true,
+                familyName: true,
+                portfolioPictures: {
+                  orderBy: { position: "asc" },
+                  take: 1,
+                  select: { objectKey: true },
+                },
+              },
+            },
+          },
+        },
+        _count: { select: { artists: true } },
+      },
+    });
+
+    response.json({ artGroup });
+  } catch (error) {
+    console.error("Failed to load the artist's art group.", error);
+    response.status(500).json({ message: "Failed to load your art group." });
+  }
+});
+
 router.get("/artgroup/:id", artistOnly, async (request, response) => {
   try {
     const artGroup = await prisma.artGroup.findFirst({

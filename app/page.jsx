@@ -16,6 +16,7 @@ import CallScreen from "./chats/call";
 import ArtgroupOverview from "./artgroup/ArtgroupOverview";
 import ViewArtgroup from "./artgroup/viewArtgroup";
 import CreateArtgroup from "./artgroup/createArtgroup";
+import ManageArtgroup from "./artgroup/manageArtgroup";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -239,7 +240,7 @@ export default function HomePage() {
           }}
           onArtGroups={() => {
             setMenuOpen(false);
-            setScreen("artgroups");
+            setScreen("artgroup-manage");
           }}
         />
         {callInvitation}
@@ -288,6 +289,15 @@ export default function HomePage() {
             setScreen("artgroup-detail");
           }}
           onCreateArtgroup={() => setScreen("artgroup-create")}
+        />
+      );
+    }
+
+    if (screen === "artgroup-manage") {
+      return (
+        <ManageArtgroup
+          navigation={artistNavigation}
+          onBrowseArtgroups={() => setScreen("artgroups")}
         />
       );
     }

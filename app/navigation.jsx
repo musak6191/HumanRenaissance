@@ -47,7 +47,7 @@ export default function CommissionerNavigation({
             </button>
             {onArtGroups && (
               <button className="navigation-link" type="button" onClick={onArtGroups}>
-                Art groups
+                Artgroup
               </button>
             )}
           </nav>
