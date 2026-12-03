@@ -12,6 +12,7 @@ model Registration {
   passwordHash String @map("password_hash")
   accountType  String @default("commissioner") @map("account_type")
   ownedArtGroups ArtGroup[]
+  priceOfferResponses PriceOfferResponse[]
 
   @@map("registrations")
 }
@@ -161,12 +162,27 @@ model Message {
   senderId   String   @map("sender_id")
   senderType String   @map("sender_type")
   type       String
+  offerStatus String? @map("offer_status")
   content    String?
   picture    String?
   speechMemo String?  @map("speech_memo")
   sentAt     DateTime @map("sent_at")
   chat       Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  offerResponses PriceOfferResponse[]
 
   @@index([chatId, sentAt])
   @@map("messages")
+}
+
+model PriceOfferResponse {
+  messageId     String       @map("message_id")
+  participantId String       @map("participant_id")
+  response      String
+  createdAt     DateTime     @default(now()) @map("created_at")
+  message       Message      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  participant   Registration @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, participantId])
+  @@index([participantId])
+  @@map("price_offer_responses")
 }

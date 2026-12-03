@@ -140,3 +140,5 @@ Also I am implementing new screens like the market and profile screens for artis
 ## Added an chat overview screen as first step of implementing chat functions 03_12_2026
 
 I also changed the architectural rules so people can only chat with one another, if they have an open commission with one another.
+
+Now I also added the chat screen itself with socket.io, so I use websockets for communication. Altough it still has the bug of not polling messages, when I am not in the chat screen.

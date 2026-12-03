@@ -1,6 +1,7 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
+import { createServer } from "node:http";
 import "./authConfig.js";
 import authRouter from "./routes/auth.js";
 import artistRouter from "./routes/artist.js";
@@ -9,6 +10,7 @@ import chatRouter from "./routes/chat.js";
 import commissionRouter from "./routes/commission.js";
 import commissionerRouter from "./routes/commissioner.js";
 import authenticate from "./middleware/authenticate.js";
+import { initializeChatSockets } from "./socket.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -17,6 +19,7 @@ app.use(cors({
   origin: process.env.FRONTEND_URL || "http://localhost:5173",
   credentials: true,
 }));
+app.use("/api/chat", express.json({ limit: "5mb" }));
 app.use(express.json());
 app.use("/api", authRouter);
 app.use("/api", authenticate);
@@ -26,6 +29,9 @@ app.use("/api", artistRouter);
 app.use("/api", artGroupRouter);
 app.use("/api", chatRouter);
 
-app.listen(port, () => {
+const httpServer = createServer(app);
+initializeChatSockets(httpServer);
+
+httpServer.listen(port, () => {
   console.log(`Human Renaissance API listening on http://localhost:${port}`);
 });

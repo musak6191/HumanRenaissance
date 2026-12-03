@@ -22,6 +22,7 @@ function getLatestMessagePreview(message) {
   if (!message) return "No messages yet";
   if (message.type === "picture") return "Image";
   if (message.type === "speechMemo") return "Voice message";
+  if (message.type === "priceOffer") return `Price offer: ${message.content}`;
   return message.content || "No messages yet";
 }
 

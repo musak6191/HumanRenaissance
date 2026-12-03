@@ -10,6 +10,7 @@ import ViewCommissionArtist from "./market/artist/viewCommission";
 import ProfileCommissioner from "./myProfile/profileCommissioner";
 import ProfileArtist from "./myProfile/profileArtist";
 import ChatOverview from "./chats/chatOverview";
+import Chat from "./chats/chat";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -26,6 +27,7 @@ export default function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [screen, setScreen] = useState("prompt");
   const [selectedCommissionId, setSelectedCommissionId] = useState(null);
+  const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedCommissionIsActive, setSelectedCommissionIsActive] = useState(false);
   const [artistNotification, setArtistNotification] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
@@ -144,8 +146,26 @@ export default function HomePage() {
       />
     );
 
+    if (screen === "chat-detail") {
+      return (
+        <Chat
+          chatId={selectedChatId}
+          navigation={artistNavigation}
+          onBack={() => setScreen("chats")}
+        />
+      );
+    }
+
     if (screen === "chats") {
-      return <ChatOverview navigation={artistNavigation} />;
+      return (
+        <ChatOverview
+          navigation={artistNavigation}
+          onSelectChat={(chatId) => {
+            setSelectedChatId(chatId);
+            setScreen("chat-detail");
+          }}
+        />
+      );
     }
 
     if (screen === "artist-profile") {
@@ -180,8 +200,26 @@ export default function HomePage() {
     );
   }
 
+  if (screen === "chat-detail") {
+    return (
+      <Chat
+        chatId={selectedChatId}
+        navigation={navigation}
+        onBack={() => setScreen("chats")}
+      />
+    );
+  }
+
   if (screen === "chats") {
-    return <ChatOverview navigation={navigation} />;
+    return (
+      <ChatOverview
+        navigation={navigation}
+        onSelectChat={(chatId) => {
+          setSelectedChatId(chatId);
+          setScreen("chat-detail");
+        }}
+      />
+    );
   }
 
   if (screen === "commissions") {
