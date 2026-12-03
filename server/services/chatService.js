@@ -27,6 +27,40 @@ export const activeChatWhere = (id, user) => ({
   commission: { is: activeCommissionWhere(user) },
 });
 
+export const chatOverviewInclude = {
+  commission: {
+    select: {
+      id: true,
+      prompt: true,
+      fusionCommission: true,
+      commissioner: {
+        select: { id: true, surname: true, familyName: true },
+      },
+      artists: {
+        orderBy: { artistId: "asc" },
+        include: {
+          artist: {
+            select: {
+              id: true,
+              surname: true,
+              familyName: true,
+              portfolioPictures: {
+                orderBy: { position: "asc" },
+                take: 1,
+                select: { objectKey: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  messages: {
+    orderBy: [{ sentAt: "desc" }, { id: "desc" }],
+    take: 1,
+  },
+};
+
 const isValidMessage = ({ type, content, picture, speechMemo }) => {
   if (type === "text") return typeof content === "string" && Boolean(content.trim());
   if (type === "picture") return typeof picture === "string" && Boolean(picture.trim());
@@ -44,56 +78,65 @@ export async function createChatMessage(chatId, user, message) {
     throw new ChatServiceError(403, "Only artists and commissioners can send chat messages.");
   }
 
-  const chat = await prisma.chat.findFirst({
-    where: activeChatWhere(chatId, user),
-    select: {
-      commission: {
-        select: {
-          commissionerId: true,
-          artists: { select: { artistId: true } },
+  return prisma.$transaction(async (transaction) => {
+    const chat = await transaction.chat.findFirst({
+      where: activeChatWhere(chatId, user),
+      select: {
+        commission: {
+          select: {
+            commissionerId: true,
+            artists: { select: { artistId: true } },
+          },
         },
       },
-    },
-  });
-  if (!chat) {
-    throw new ChatServiceError(404, "Chat not found or its commission is no longer active.");
-  }
-  if (senderId !== user.userId) {
-    throw new ChatServiceError(403, "Messages must be sent by the authenticated user.");
-  }
+    });
+    if (!chat) {
+      throw new ChatServiceError(404, "Chat not found or its commission is no longer active.");
+    }
+    if (senderId !== user.userId) {
+      throw new ChatServiceError(403, "Messages must be sent by the authenticated user.");
+    }
 
-  const senderIsParticipant =
-    (user.accountType === "commissioner" &&
-      senderType === "commissioner" &&
-      senderId === chat.commission.commissionerId) ||
-    (user.accountType === "artist" &&
-      senderType === "artist" &&
-      chat.commission.artists.some(({ artistId }) => artistId === senderId));
-  if (!senderIsParticipant) {
-    throw new ChatServiceError(403, "Only assigned commission participants can send messages.");
-  }
-  if (!isValidMessage({ type, content, picture, speechMemo })) {
-    throw new ChatServiceError(400, "Provide valid text, picture, speechMemo, or price offer content.");
-  }
+    const senderIsParticipant =
+      (user.accountType === "commissioner" &&
+        senderType === "commissioner" &&
+        senderId === chat.commission.commissionerId) ||
+      (user.accountType === "artist" &&
+        senderType === "artist" &&
+        chat.commission.artists.some(({ artistId }) => artistId === senderId));
+    if (!senderIsParticipant) {
+      throw new ChatServiceError(403, "Only assigned commission participants can send messages.");
+    }
+    if (!isValidMessage({ type, content, picture, speechMemo })) {
+      throw new ChatServiceError(400, "Provide valid text, picture, speechMemo, or price offer content.");
+    }
 
-  return prisma.message.create({
-    data: {
-      id: randomUUID(),
-      chatId,
-      senderId,
-      senderType,
-      type,
-      ...(type === "text" ? { content: content.trim() } : {}),
-      ...(type === "picture" ? { picture: picture.trim() } : {}),
-      ...(type === "speechMemo" ? { speechMemo: speechMemo.trim() } : {}),
-      ...(type === "priceOffer" ? { content: content.trim(), offerStatus: "pending" } : {}),
-      sentAt: new Date(),
-    },
-    include: {
-      offerResponses: {
-        select: { participantId: true, response: true },
+    const sentAt = new Date();
+    const createdMessage = await transaction.message.create({
+      data: {
+        id: randomUUID(),
+        chatId,
+        senderId,
+        senderType,
+        type,
+        ...(type === "text" ? { content: content.trim() } : {}),
+        ...(type === "picture" ? { picture: picture.trim() } : {}),
+        ...(type === "speechMemo" ? { speechMemo: speechMemo.trim() } : {}),
+        ...(type === "priceOffer" ? { content: content.trim(), offerStatus: "pending" } : {}),
+        sentAt,
       },
-    },
+      include: {
+        offerResponses: {
+          select: { participantId: true, response: true },
+        },
+      },
+    });
+    await transaction.chat.update({
+      where: { id: chatId },
+      data: { lastMessageAt: sentAt },
+    });
+
+    return createdMessage;
   });
 }
 

@@ -7,11 +7,13 @@ import {
   ChatServiceError,
   createChatMessage,
   respondToPriceOffer,
+  chatOverviewInclude,
 } from "./services/chatService.js";
 
 let socketServer;
 
 const getRoomName = (chatId) => `chat:${chatId}`;
+const getOverviewRoomName = (userId) => `chat-overview:${userId}`;
 const isPayloadObject = (payload) =>
   payload !== null && typeof payload === "object" && !Array.isArray(payload);
 const getAuthToken = (cookieHeader) =>
@@ -73,6 +75,7 @@ export function initializeChatSockets(httpServer) {
 
   socketServer.on("connection", (socket) => {
     const tokenExpiry = socket.data.user.exp;
+    socket.join(getOverviewRoomName(socket.data.user.userId));
     const expiryTimer = Number.isFinite(tokenExpiry)
       ? setTimeout(() => socket.disconnect(true), Math.max(0, tokenExpiry * 1000 - Date.now()))
       : null;
@@ -195,6 +198,22 @@ export async function broadcastChatEvent(chatId, event, payload) {
         }
       }),
     );
+
+    if (event === "chat:message") {
+      const overviewChat = await prisma.chat.findFirst({
+        where: { id: chatId, commission: { is: { started: true } } },
+        include: chatOverviewInclude,
+      });
+      if (overviewChat) {
+        const participantIds = [
+          overviewChat.commission.commissioner.id,
+          ...overviewChat.commission.artists.map(({ artist }) => artist.id),
+        ];
+        for (const userId of new Set(participantIds)) {
+          socketServer.to(getOverviewRoomName(userId)).emit("chat:overview-message", overviewChat);
+        }
+      }
+    }
   } catch (error) {
     console.error("Failed to broadcast a chat event.", error);
   }

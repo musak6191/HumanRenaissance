@@ -3,6 +3,7 @@ import prisma from "../prisma.js";
 import {
   activeChatWhere,
   activeCommissionWhere,
+  chatOverviewInclude,
   ChatServiceError,
   createChatMessage,
   respondToPriceOffer,
@@ -18,62 +19,77 @@ router.get("/chat", async (request, response) => {
     return;
   }
 
-  const hasPagination = request.query.skip !== undefined || request.query.take !== undefined;
-  const skip = Number(request.query.skip ?? 0);
+  const cursor = request.query.cursor;
   const take = Number(request.query.take ?? 20);
+  let parsedCursor = null;
 
   if (
-    hasPagination &&
-    (!Number.isInteger(skip) ||
-      skip < 0 ||
-      !Number.isInteger(take) ||
-      take < 1 ||
-      take > 50)
+    !Number.isInteger(take) ||
+    take < 1 ||
+    take > 50 ||
+    (cursor !== undefined && typeof cursor !== "string")
   ) {
-    response.status(400).json({ message: "Chat pagination must use a non-negative skip and a take from 1 to 50." });
+    response.status(400).json({ message: "Chat pagination requires a take from 1 to 50 and a valid cursor." });
     return;
+  }
+
+  if (cursor) {
+    try {
+      const value = JSON.parse(cursor);
+      const lastMessageAt = new Date(value.lastMessageAt);
+      if (
+        typeof value.chatId !== "string" ||
+        !value.chatId ||
+        typeof value.lastMessageAt !== "string" ||
+        Number.isNaN(lastMessageAt.getTime())
+      ) {
+        throw new Error("Invalid cursor fields.");
+      }
+      parsedCursor = { chatId: value.chatId, lastMessageAt };
+    } catch {
+      response.status(400).json({ message: "The chat cursor is invalid." });
+      return;
+    }
   }
 
   try {
     const chatsFromDatabase = await prisma.chat.findMany({
-      where: { commission: { is: commissionWhere } },
-      ...(hasPagination ? { skip, take } : {}),
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      include: {
-        commission: {
-          select: {
-            id: true,
-            prompt: true,
-            fusionCommission: true,
-            commissioner: {
-              select: { id: true, surname: true, familyName: true },
-            },
-            artists: {
-              orderBy: { artistId: "asc" },
-              include: {
-                artist: {
-                  select: {
-                    id: true,
-                    surname: true,
-                    familyName: true,
-                    portfolioPictures: {
-                      orderBy: { position: "asc" },
-                      take: 1,
-                      select: { objectKey: true },
-                    },
-                  },
+      where: {
+        commission: { is: commissionWhere },
+        ...(parsedCursor
+          ? {
+              OR: [
+                { lastMessageAt: { lt: parsedCursor.lastMessageAt } },
+                {
+                  AND: [
+                    { lastMessageAt: parsedCursor.lastMessageAt },
+                    { id: { gt: parsedCursor.chatId } },
+                  ],
                 },
-              },
-            },
-          },
-        },
-        messages: {
-          orderBy: { sentAt: "desc" },
-          ...(hasPagination ? { take: 1 } : {}),
-        },
+              ],
+            }
+          : {}),
       },
+      orderBy: [{ lastMessageAt: "desc" }, { id: "asc" }],
+      take: take + 1,
+      include: chatOverviewInclude,
     });
-    response.json(chatsFromDatabase);
+    const hasMore = chatsFromDatabase.length > take;
+    const chats = chatsFromDatabase.slice(0, take);
+    const lastChat = chats[chats.length - 1];
+    response.json({
+      chats,
+      hasMore,
+      nextCursor:
+        hasMore && lastChat
+          ? JSON.stringify({
+              lastMessageAt: new Date(
+                lastChat.lastMessageAt || lastChat.createdAt,
+              ).toISOString(),
+              chatId: lastChat.id,
+            })
+          : null,
+    });
   } catch (error) {
     console.error("Failed to load chats from the database.", error);
     response.status(500).json({ message: "Failed to load chats." });

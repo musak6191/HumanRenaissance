@@ -444,6 +444,7 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
       });
 
       if (started) {
+        const chatCreatedAt = new Date();
         await transaction.chat.upsert({
           where: { commissionId: commission.id },
           create: {
@@ -451,7 +452,8 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
             artistId: artistIds[0],
             commissionerId,
             commissionId: commission.id,
-            createdAt: new Date(),
+            createdAt: chatCreatedAt,
+            lastMessageAt: chatCreatedAt,
           },
           update: {
             artistId: artistIds[0],

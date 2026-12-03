@@ -45,6 +45,7 @@ budget                                      createdAt
 timeline
 started
 fusionCommission
+                                            lastMessageAt
 
 
 commission_artists  commission_applicants art_group_artists

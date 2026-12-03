@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
 const pageSize = 20;
@@ -24,6 +25,57 @@ function getLatestMessagePreview(message) {
   if (message.type === "speechMemo") return "Voice message";
   if (message.type === "priceOffer") return `Price offer: ${message.content}`;
   return message.content || "No messages yet";
+}
+
+function getActivityTimestamp(chat) {
+  const timestamp = Date.parse(
+    chat.lastMessageAt || chat.messages?.[0]?.sentAt || chat.createdAt,
+  );
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
+function isLaterMessage(candidate, current) {
+  if (!candidate) return false;
+  if (!current) return true;
+  const candidateTime = Date.parse(candidate.sentAt) || 0;
+  const currentTime = Date.parse(current.sentAt) || 0;
+  return candidateTime > currentTime ||
+    (candidateTime === currentTime && candidate.id.localeCompare(current.id) > 0);
+}
+
+function mergeChatLists(current, updates) {
+  const chatsById = new Map(current.map((chat) => [chat.id, chat]));
+
+  for (const update of updates) {
+    const existing = chatsById.get(update.id);
+    if (!existing) {
+      chatsById.set(update.id, update);
+      continue;
+    }
+
+    const existingMessage = existing.messages?.[0];
+    const updateMessage = update.messages?.[0];
+    const latestMessage = isLaterMessage(updateMessage, existingMessage)
+      ? updateMessage
+      : existingMessage;
+    const latestActivity =
+      getActivityTimestamp(update) >= getActivityTimestamp(existing)
+        ? update.lastMessageAt || update.messages?.[0]?.sentAt
+        : existing.lastMessageAt || existing.messages?.[0]?.sentAt;
+
+    chatsById.set(update.id, {
+      ...existing,
+      ...update,
+      lastMessageAt: latestActivity || update.createdAt || existing.createdAt,
+      messages: latestMessage ? [latestMessage] : [],
+    });
+  }
+
+  return [...chatsById.values()].sort(
+    (first, second) =>
+      getActivityTimestamp(second) - getActivityTimestamp(first) ||
+      first.id.localeCompare(second.id),
+  );
 }
 
 function ChatItem({ chat, participants, onSelectChat }) {
@@ -60,10 +112,13 @@ export default function ChatOverview({ navigation, onSelectChat }) {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState(null);
   const [error, setError] = useState("");
+  const [syncError, setSyncError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const listRef = useRef(null);
   const sentinelRef = useRef(null);
+  const refreshRequestRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -81,15 +136,16 @@ export default function ChatOverview({ navigation, onSelectChat }) {
         if (!active) return;
         setUser(userResult.user);
 
-        const response = await authFetch(`${apiBaseUrl}/api/chat?skip=0&take=${pageSize}`);
+        const response = await authFetch(`${apiBaseUrl}/api/chat?take=${pageSize}`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load chats.");
         }
 
         if (active) {
-          setChats(result);
-          setHasMore(result.length === pageSize);
+          setChats((current) => mergeChatLists(current, result.chats));
+          setHasMore(result.hasMore);
+          setNextCursor(result.nextCursor);
         }
       } catch (requestError) {
         if (active) {
@@ -106,28 +162,104 @@ export default function ChatOverview({ navigation, onSelectChat }) {
     };
   }, [retryKey]);
 
+  const refreshLatestChats = useCallback(async () => {
+    if (!user?.id) return;
+    if (refreshRequestRef.current) return refreshRequestRef.current;
+
+    const request = (async () => {
+      try {
+        const response = await authFetch(`${apiBaseUrl}/api/chat?take=${pageSize}`);
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to refresh chats.");
+        }
+
+        setChats((current) => mergeChatLists(current, result.chats));
+        setHasMore((current) => current || result.hasMore);
+        setNextCursor((current) => current || result.nextCursor);
+        setSyncError("");
+      } catch (requestError) {
+        setSyncError(
+          requestError instanceof Error ? requestError.message : "Unable to refresh chats.",
+        );
+      }
+    })();
+
+    refreshRequestRef.current = request;
+    try {
+      await request;
+    } finally {
+      if (refreshRequestRef.current === request) refreshRequestRef.current = null;
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let active = true;
+    const socket = io(apiBaseUrl, { withCredentials: true });
+
+    socket.on("connect", () => {
+      if (!active) return;
+      refreshLatestChats();
+    });
+    socket.on("chat:overview-message", (chat) => {
+      if (active) setChats((current) => mergeChatLists(current, [chat]));
+    });
+
+    return () => {
+      active = false;
+      socket.disconnect();
+    };
+  }, [refreshLatestChats, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refreshLatestChats();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [refreshLatestChats, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") refreshLatestChats();
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [refreshLatestChats, user?.id]);
+
   const loadMoreChats = useCallback(async () => {
-    if (!user || loading || loadingMore || !hasMore) return;
+    if (!user || loading || loadingMore || !hasMore || !nextCursor) return;
 
     setLoadingMore(true);
     setError("");
     try {
-      const response = await authFetch(
-        `${apiBaseUrl}/api/chat?skip=${chats.length}&take=${pageSize}`,
-      );
+      const query = new URLSearchParams({
+        take: String(pageSize),
+        cursor: nextCursor,
+      });
+      const response = await authFetch(`${apiBaseUrl}/api/chat?${query}`);
       const result = await response.json();
       if (!response.ok) {
         throw new Error(result.message || "Unable to load more chats.");
       }
 
-      setChats((current) => [...current, ...result]);
-      setHasMore(result.length === pageSize);
+      setChats((current) => mergeChatLists(current, result.chats));
+      setHasMore(result.hasMore);
+      setNextCursor(result.nextCursor);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to load more chats.");
     } finally {
       setLoadingMore(false);
     }
-  }, [chats.length, hasMore, loading, loadingMore, user]);
+  }, [hasMore, loading, loadingMore, nextCursor, user]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -194,6 +326,18 @@ export default function ChatOverview({ navigation, onSelectChat }) {
             </p>
           )}
           {loadingMore && <p className="chat-list-status">Loading more chats...</p>}
+          {syncError && (
+            <p className="chat-list-status" role="alert">
+              {syncError}
+              <button
+                className="chat-retry-button"
+                type="button"
+                onClick={refreshLatestChats}
+              >
+                Retry sync
+              </button>
+            </p>
+          )}
           {hasMore && <div className="chat-list-sentinel" ref={sentinelRef} aria-hidden="true" />}
         </div>
       </section>
