@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { io } from "socket.io-client";
 import CreateCommission from "./market/commissioner/createCommission";
 import OverviewCommission from "./market/commissioner/overviewCommission";
 import ViewCommission from "./market/commissioner/viewCommission";
@@ -11,6 +12,7 @@ import ProfileCommissioner from "./myProfile/profileCommissioner";
 import ProfileArtist from "./myProfile/profileArtist";
 import ChatOverview from "./chats/chatOverview";
 import Chat from "./chats/chat";
+import CallScreen from "./chats/call";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -19,6 +21,31 @@ const initialForm = {
   gage: "",
   fusion: false,
 };
+
+function IncomingCallDialog({ call, onAccept, onDecline }) {
+  return (
+    <div className="call-incoming-backdrop">
+      <section
+        className="call-incoming-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="call-incoming-title"
+      >
+        <p>Incoming {call.mode === "video" ? "video" : "voice"} call</p>
+        <h2 id="call-incoming-title">{call.callerName} is calling</h2>
+        <div className="call-incoming-actions">
+          <button type="button" className="call-incoming-decline" onClick={onDecline}>
+            Decline
+          </button>
+          <button type="button" className="call-incoming-accept" onClick={onAccept}>
+            Accept
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const router = useRouter();
   const [form, setForm] = useState(initialForm);
@@ -32,6 +59,10 @@ export default function HomePage() {
   const [artistNotification, setArtistNotification] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
+  const [callMode, setCallMode] = useState("video");
+  const [incomingCall, setIncomingCall] = useState(null);
+  const screenRef = useRef(screen);
+  const callSocketRef = useRef(null);
 
   useEffect(() => {
     authFetch(`${apiBaseUrl}/api/auth/me`)
@@ -52,6 +83,25 @@ export default function HomePage() {
       })
       .catch(() => router.replace("/login"));
   }, [router]);
+
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const socket = io(apiBaseUrl, { withCredentials: true });
+    callSocketRef.current = socket;
+    socket.on("call:incoming", (call) => {
+      if (screenRef.current !== "call" && typeof call.chatId === "string") {
+        setIncomingCall((current) => current || call);
+      }
+    });
+    return () => {
+      socket.disconnect();
+      if (callSocketRef.current === socket) callSocketRef.current = null;
+    };
+  }, [user?.id]);
 
   if (!authChecked) {
     return null;
@@ -105,46 +155,98 @@ export default function HomePage() {
     }
   }
 
-  const navigation = (
-    <CommissionerNavigation
-      menuOpen={menuOpen}
-      onToggle={() => setMenuOpen((current) => !current)}
-      onClose={() => setMenuOpen(false)}
-      onMarket={() => {
-        setMenuOpen(false);
-        setScreen("commissions");
-      }}
-      onProfile={() => {
-        setMenuOpen(false);
-        setScreen("profile");
-      }}
-      onChats={() => {
-        setMenuOpen(false);
-        setScreen("chats");
-      }}
-    />
-  );
+  function startCall(mode) {
+    setCallMode(mode);
+    setScreen("call");
+  }
 
-  if (user.accountType === "artist") {
-    const artistNavigation = (
+  function acceptIncomingCall() {
+    if (!incomingCall) return;
+    setSelectedChatId(incomingCall.chatId);
+    setCallMode(incomingCall.mode);
+    setIncomingCall(null);
+    setScreen("call");
+  }
+
+  function declineIncomingCall() {
+    if (!incomingCall) return;
+    const call = incomingCall;
+    setIncomingCall(null);
+    callSocketRef.current?.emit(
+      "call:decline",
+      { chatId: call.chatId, callerId: call.callerId },
+      (result) => {
+        if (!result?.ok) {
+          console.error("Unable to decline the incoming call.", result?.message);
+        }
+      },
+    );
+  }
+
+  const callInvitation = incomingCall ? (
+    <IncomingCallDialog
+      call={incomingCall}
+      onAccept={acceptIncomingCall}
+      onDecline={declineIncomingCall}
+    />
+  ) : null;
+
+  const navigation = (
+    <>
       <CommissionerNavigation
         menuOpen={menuOpen}
         onToggle={() => setMenuOpen((current) => !current)}
         onClose={() => setMenuOpen(false)}
         onMarket={() => {
           setMenuOpen(false);
-          setScreen("artist-market");
+          setScreen("commissions");
         }}
         onProfile={() => {
           setMenuOpen(false);
-          setScreen("artist-profile");
+          setScreen("profile");
         }}
         onChats={() => {
           setMenuOpen(false);
           setScreen("chats");
         }}
       />
+      {callInvitation}
+    </>
+  );
+
+  if (user.accountType === "artist") {
+    const artistNavigation = (
+      <>
+        <CommissionerNavigation
+          menuOpen={menuOpen}
+          onToggle={() => setMenuOpen((current) => !current)}
+          onClose={() => setMenuOpen(false)}
+          onMarket={() => {
+            setMenuOpen(false);
+            setScreen("artist-market");
+          }}
+          onProfile={() => {
+            setMenuOpen(false);
+            setScreen("artist-profile");
+          }}
+          onChats={() => {
+            setMenuOpen(false);
+            setScreen("chats");
+          }}
+        />
+        {callInvitation}
+      </>
     );
+
+    if (screen === "call") {
+      return (
+        <CallScreen
+          chatId={selectedChatId}
+          mode={callMode}
+          onEndCall={() => setScreen("chat-detail")}
+        />
+      );
+    }
 
     if (screen === "chat-detail") {
       return (
@@ -152,6 +254,7 @@ export default function HomePage() {
           chatId={selectedChatId}
           navigation={artistNavigation}
           onBack={() => setScreen("chats")}
+          onStartCall={startCall}
         />
       );
     }
@@ -206,6 +309,17 @@ export default function HomePage() {
         chatId={selectedChatId}
         navigation={navigation}
         onBack={() => setScreen("chats")}
+        onStartCall={startCall}
+      />
+    );
+  }
+
+  if (screen === "call") {
+    return (
+      <CallScreen
+        chatId={selectedChatId}
+        mode={callMode}
+        onEndCall={() => setScreen("chat-detail")}
       />
     );
   }

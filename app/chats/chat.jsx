@@ -150,7 +150,7 @@ function ChatMessage({
   );
 }
 
-export default function Chat({ chatId, navigation, onBack }) {
+export default function Chat({ chatId, navigation, onBack, onStartCall }) {
   const [user, setUser] = useState(null);
   const [chat, setChat] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -168,7 +168,6 @@ export default function Chat({ chatId, navigation, onBack }) {
   const [retryKey, setRetryKey] = useState(0);
   const [offerOpen, setOfferOpen] = useState(false);
   const [offerAmount, setOfferAmount] = useState("");
-  const [callNotice, setCallNotice] = useState("");
   const messageScrollerRef = useRef(null);
   const socketRef = useRef(null);
   const topSentinelRef = useRef(null);
@@ -521,10 +520,6 @@ export default function Chat({ chatId, navigation, onBack }) {
     participants.map((participant) => [participant.id, getParticipantName(participant)]),
   );
 
-  function showCallNotice(type) {
-    setCallNotice(`${type} calls are not available yet.`);
-  }
-
   return (
     <main className="prompt-page chat-conversation-page">
       {navigation}
@@ -541,15 +536,14 @@ export default function Chat({ chatId, navigation, onBack }) {
         </button>
         <h1>{participantNames || "Commission participants"}</h1>
         <div className="chat-call-actions">
-          <button type="button" aria-label="Start a video call" onClick={() => showCallNotice("Video")}>
+          <button type="button" aria-label="Start a video call" onClick={() => onStartCall("video")}>
             <CallIcon video />
           </button>
-          <button type="button" aria-label="Start a voice call" onClick={() => showCallNotice("Voice")}>
+          <button type="button" aria-label="Start a voice call" onClick={() => onStartCall("audio")}>
             <CallIcon />
           </button>
         </div>
       </div>
-      {callNotice && <p className="chat-call-notice" role="status">{callNotice}</p>}
 
       <section className="chat-conversation-panel" aria-label="Commission conversation">
         <div className="chat-price-panel">

@@ -137,6 +137,11 @@ router.get("/chat/:id", async (request, response) => {
                     id: true,
                     surname: true,
                     familyName: true,
+                    portfolioPictures: {
+                      orderBy: { position: "asc" },
+                      take: 1,
+                      select: { objectKey: true },
+                    },
                   },
                 },
               },

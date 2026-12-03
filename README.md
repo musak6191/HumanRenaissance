@@ -143,3 +143,5 @@ Also I am implementing new screens like the market and profile screens for artis
 I also changed the architectural rules so people can only chat with one another, if they have an open commission with one another.
 
 Now I also added the chat screen itself with socket.io, so I use websockets for communication. Altough it still has the bug of not polling messages, when I am not in the chat screen.
+
+And as the final part I added video and speech calls with features like screen sharing. For this I used native WebRTC
