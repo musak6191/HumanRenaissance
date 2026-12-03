@@ -28,6 +28,8 @@ Registrations are stored in memory and own the user's `email` and `password`. Us
 
 Art groups contain one unique `artStyle`, up to three string values in `interests`, an `artistIds` array, and a `visibility` of `public`, `private`, or `invitation`. Artist IDs must reference existing artists.
 
+Artist-only art-group endpoints include `GET /api/artgroup/joinable` for cursor-paginated public groups, `GET /api/artgroup/:id` for group details and member counts, and `POST /api/artgroup/:id/join` to join a public group. An artist can belong to only one group at a time; duplicate membership attempts return `409`.
+
 Chats connect exactly one artist with one commissioner and contain text, picture, or speech-memo messages. Pictures and speech memos are currently stored as string references in RAM; binary file storage and authentication will be added later.
 
 ## Data schema

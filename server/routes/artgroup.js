@@ -141,7 +141,7 @@ router.get("/artgroup/joinable", artistOnly, async (request, response) => {
   }
 });
 
-router.get("/artgroup/:id", async (request, response) => {
+router.get("/artgroup/:id", artistOnly, async (request, response) => {
   try {
     const artGroup = await prisma.artGroup.findFirst({
       where: {
@@ -152,6 +152,13 @@ router.get("/artgroup/:id", async (request, response) => {
           { artists: { some: { artistId: request.user.userId } } },
         ],
       },
+      include: {
+        interests: {
+          orderBy: { position: "asc" },
+          select: { interest: true },
+        },
+        _count: { select: { artists: true } },
+      },
     });
 
     if (!artGroup) {
@@ -159,10 +166,70 @@ router.get("/artgroup/:id", async (request, response) => {
       return;
     }
 
-    response.json(artGroup);
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      select: { artGroupId: true },
+    });
+    response.json({ ...artGroup, alreadyMember: Boolean(membership) });
   } catch (error) {
     console.error("Failed to load the art group from the database.", error);
     response.status(500).json({ message: "Failed to load art group." });
+  }
+});
+
+router.post("/artgroup/:id/join", artistOnly, async (request, response) => {
+  try {
+    const artGroup = await prisma.artGroup.findFirst({
+      where: {
+        id: request.params.id,
+        visibility: "public",
+      },
+      select: { id: true },
+    });
+    if (!artGroup) {
+      response.status(404).json({ message: "This art group is not open for joining." });
+      return;
+    }
+
+    const artist = await prisma.artist.findUnique({
+      where: { id: request.user.userId },
+      select: { id: true },
+    });
+    if (!artist) {
+      response.status(404).json({ message: "Create an artist profile before joining a group." });
+      return;
+    }
+
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      select: { artGroupId: true },
+    });
+    if (membership) {
+      response.status(409).json({
+        message:
+          membership.artGroupId === artGroup.id
+            ? "You are already a member of this art group."
+            : "You can only be part of one art group at a time.",
+      });
+      return;
+    }
+
+    await prisma.artGroupArtist.create({
+      data: {
+        artGroupId: artGroup.id,
+        artistId: request.user.userId,
+      },
+    });
+    response.status(201).json({ artGroupId: artGroup.id });
+  } catch (error) {
+    if (error?.code === "P2002") {
+      response.status(409).json({
+        message: "You can only be part of one art group at a time.",
+      });
+      return;
+    }
+    console.error("Failed to join the art group.", error);
+    response.status(500).json({ message: "Failed to join art group." });
   }
 });
 

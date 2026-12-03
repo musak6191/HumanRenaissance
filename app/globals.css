@@ -179,10 +179,36 @@ body { margin: 0; }
 .artgroup-overview-page { padding-bottom: 25px; }
 .artgroup-panel { height: min(518px, calc(100vh - 190px)); }
 .artgroup-item { display: flex; align-items: center; gap: 34px; min-height: 192px; border-bottom: 1px solid rgb(74 74 74 / 20%); padding: 28px 68px; color: #4a4a4a; }
+.artgroup-item-button { width: 100%; border-top: 0; border-right: 0; border-left: 0; background: transparent; cursor: pointer; font: inherit; text-align: left; }
+.artgroup-item-button:hover, .artgroup-item-button:focus-visible { background: rgb(255 136 0 / 8%); }
+.artgroup-item-button:focus-visible { outline: 2px solid #ff8800; outline-offset: -2px; }
 .artgroup-avatar { flex: 0 0 72px; width: 72px; height: 72px; border: 1px solid #777; border-radius: 50%; }
 .artgroup-item-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .artgroup-item-style { overflow: hidden; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
 .artgroup-item-interests { overflow: hidden; font-size: 16px; letter-spacing: var(--sans-letter-spacing); line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.artgroup-create-button { display: block; width: 52px; height: 52px; margin: 20px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; font-family: Arial, sans-serif; font-size: 40px; font-weight: 300; line-height: 1; }
+.artgroup-create-button:hover { transform: scale(1.08); }
+.artgroup-create-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
+.artgroup-detail-page { padding-bottom: 32px; }
+.artgroup-back-button { display: block; width: min(780px, calc(100% - 40px)); margin: 20px auto 12px; border: 0; padding: 6px 0; color: #a95700; background: transparent; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 17px; text-align: left; }
+.artgroup-back-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
+.artgroup-detail-panel { width: min(780px, calc(100% - 40px)); min-height: 515px; margin: 0 auto; overflow: hidden; box-shadow: inset 0 1px 5px rgb(74 74 74 / 28%); }
+.artgroup-detail-header { display: flex; align-items: center; gap: 52px; min-height: 190px; border-bottom: 1px solid rgb(74 74 74 / 20%); padding: 24px 64px; }
+.artgroup-detail-avatar { flex: 0 0 128px; width: 128px; height: 128px; border: 1px solid #777; border-radius: 50%; }
+.artgroup-detail-heading h1 { margin: 0; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 40px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1.1; overflow-wrap: anywhere; }
+.artgroup-detail-heading p { margin: 12px 0 0; font-size: 16px; }
+.artgroup-detail-info { display: grid; gap: 25px; padding: 28px 64px; }
+.artgroup-detail-info h2 { margin: 0 0 12px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 24px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
+.artgroup-detail-info p { margin: 0; font-size: 16px; line-height: 1.4; }
+.artgroup-interest-list { display: flex; flex-wrap: wrap; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.artgroup-interest-list li { border: 1px solid rgb(74 74 74 / 28%); border-radius: 2px; padding: 6px 12px; font-size: 15px; }
+.artgroup-detail-actions { display: flex; justify-content: center; padding: 8px 24px 28px; }
+.artgroup-join-button { min-width: 160px; border: 0; padding: 11px 26px; color: #fff; background: #ff8800; cursor: pointer; font-family: "Source Serif 4", serif; font-size: 22px; }
+.artgroup-join-button:disabled { cursor: default; opacity: .58; }
+.artgroup-join-button:focus-visible { outline: 2px solid #a95700; outline-offset: 3px; }
+.artgroup-join-error, .artgroup-join-success { margin: 0; padding: 0 64px 14px; font-size: 15px; }
+.artgroup-join-error { color: #b42318; }
+.artgroup-join-success { color: #287a3d; }
 .chat-list-status { margin: 0; padding: 28px 34px; font-size: 16px; }
 .chat-retry-button { display: block; margin-top: 10px; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; font: inherit; }
 .chat-retry-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
@@ -269,6 +295,13 @@ body { margin: 0; }
   .artgroup-avatar { flex-basis: 58px; width: 58px; height: 58px; }
   .artgroup-item-style { font-size: 22px; }
   .artgroup-item-interests { font-size: 14px; }
+  .artgroup-detail-panel { width: calc(100% - 32px); }
+  .artgroup-back-button { width: calc(100% - 32px); }
+  .artgroup-detail-header { gap: 22px; min-height: 150px; padding: 22px 24px; }
+  .artgroup-detail-avatar { flex-basis: 84px; width: 84px; height: 84px; }
+  .artgroup-detail-heading h1 { font-size: 30px; }
+  .artgroup-detail-info { gap: 20px; padding: 24px; }
+  .artgroup-join-error, .artgroup-join-success { padding-right: 24px; padding-left: 24px; }
   .prompt-form { width: min(100% - 32px, 748px); margin-top: 32px; }
   .prompt-form textarea { height: 250px; }
   .fusion-toggle { gap: 13px; margin-top: 44px; }

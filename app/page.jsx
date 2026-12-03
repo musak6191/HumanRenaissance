@@ -14,6 +14,7 @@ import ChatOverview from "./chats/chatOverview";
 import Chat from "./chats/chat";
 import CallScreen from "./chats/call";
 import ArtgroupOverview from "./artgroup/ArtgroupOverview";
+import ViewArtgroup from "./artgroup/viewArtgroup";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -56,6 +57,7 @@ export default function HomePage() {
   const [screen, setScreen] = useState("prompt");
   const [selectedCommissionId, setSelectedCommissionId] = useState(null);
   const [selectedChatId, setSelectedChatId] = useState(null);
+  const [selectedArtgroupId, setSelectedArtgroupId] = useState(null);
   const [selectedCommissionIsActive, setSelectedCommissionIsActive] = useState(false);
   const [artistNotification, setArtistNotification] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
@@ -277,7 +279,25 @@ export default function HomePage() {
     }
 
     if (screen === "artgroups") {
-      return <ArtgroupOverview navigation={artistNavigation} />;
+      return (
+        <ArtgroupOverview
+          navigation={artistNavigation}
+          onSelectArtgroup={(artGroupId) => {
+            setSelectedArtgroupId(artGroupId);
+            setScreen("artgroup-detail");
+          }}
+        />
+      );
+    }
+
+    if (screen === "artgroup-detail") {
+      return (
+        <ViewArtgroup
+          artGroupId={selectedArtgroupId}
+          navigation={artistNavigation}
+          onBack={() => setScreen("artgroups")}
+        />
+      );
     }
 
     if (screen === "artist-profile") {

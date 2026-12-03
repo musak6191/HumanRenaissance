@@ -5,7 +5,7 @@ import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
 const pageSize = 20;
 
-export default function ArtgroupOverview({ navigation }) {
+export default function ArtgroupOverview({ navigation, onSelectArtgroup }) {
   const [artGroups, setArtGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -136,7 +136,12 @@ export default function ArtgroupOverview({ navigation }) {
             <p className="chat-list-status">No art groups to join yet.</p>
           ) : (
             artGroups.map((artGroup) => (
-              <article className="artgroup-item" key={artGroup.id}>
+              <button
+                className="artgroup-item artgroup-item-button"
+                key={artGroup.id}
+                type="button"
+                onClick={() => onSelectArtgroup(artGroup.id)}
+              >
                 <span className="artgroup-avatar" aria-hidden="true" />
                 <span className="artgroup-item-copy">
                   <span className="artgroup-item-style">{artGroup.artStyle}</span>
@@ -147,7 +152,7 @@ export default function ArtgroupOverview({ navigation }) {
                       .join(", ")}
                   </span>
                 </span>
-              </article>
+              </button>
             ))
           )}
           {error && artGroups.length > 0 && (
@@ -164,6 +169,13 @@ export default function ArtgroupOverview({ navigation }) {
           )}
         </div>
       </section>
+      <button
+        className="artgroup-create-button"
+        type="button"
+        aria-label="Create an art group"
+      >
+        +
+      </button>
     </main>
   );
 }
