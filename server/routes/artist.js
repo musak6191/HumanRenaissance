@@ -11,7 +11,20 @@ const hasValidPortfolioPictures = (portfolioPictures) =>
 
 router.get("/artist", async (_request, response) => {
   try {
-    const artistsFromDatabase = await prisma.artist.findMany();
+    const artistsFromDatabase = await prisma.artist.findMany({
+      include: {
+        portfolioPictures: {
+          orderBy: { position: "asc" },
+        },
+        artGroupMembership: {
+          include: {
+            artGroup: {
+              select: { artStyle: true },
+            },
+          },
+        },
+      },
+    });
     response.json(artistsFromDatabase);
   } catch (error) {
     console.error("Failed to load artists from the database.", error);

@@ -17,7 +17,6 @@ async function fetchJson(path) {
 export default function ViewCommission({ commissionId, isActive, onBack, navigation }) {
   const [commission, setCommission] = useState(null);
   const [artists, setArtists] = useState([]);
-  const [artGroups, setArtGroups] = useState([]);
   const [currentApplicant, setCurrentApplicant] = useState(0);
   const [acceptedArtists, setAcceptedArtists] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,16 +28,14 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
 
     async function loadCommission() {
       try {
-        const [commissionResult, artistsResult, groupsResult] = await Promise.all([
+        const [commissionResult, artistsResult] = await Promise.all([
           fetchJson(`/api/commission/${commissionId}`),
           fetchJson("/api/artist"),
-          fetchJson("/api/artgroup"),
         ]);
 
         if (active) {
           setCommission(commissionResult);
           setArtists(artistsResult);
-          setArtGroups(groupsResult);
         }
       } catch (requestError) {
         if (active) {
@@ -83,11 +80,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
   }, [artists, commission, acceptedArtists, isActive]);
 
   const applicant = applicants[currentApplicant];
-  const applicantGroup = applicant
-    ? artGroups.find(
-        (group) => Array.isArray(group.artistIds) && group.artistIds.includes(applicant.id),
-      )
-    : null;
+  const applicantGroup = applicant?.artGroupMembership?.artGroup;
   const isFusionSecondApplicant = !isActive && Boolean(
     commission?.fusionCommission && acceptedArtists.length === 1,
   );
