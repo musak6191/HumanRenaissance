@@ -80,7 +80,7 @@ model Commission {
   artists          CommissionArtist[]
   applicants       CommissionApplicant[]
   declinedApplicants CommissionDeclinedApplicant[]
-  chat             Chat?
+  chats            Chat[]
 
   @@index([commissionerId])
   @@map("commissions")
@@ -190,7 +190,7 @@ model Chat {
   id             String       @id
   artistId       String       @map("artist_id")
   commissionerId String       @map("commissioner_id")
-  commissionId   String?      @unique @map("commission_id")
+  commissionId   String?      @map("commission_id")
   createdAt      DateTime     @map("created_at")
   lastMessageAt  DateTime?    @map("last_message_at")
   artist         Artist       @relation(fields: [artistId], references: [id], onDelete: Cascade)
@@ -200,7 +200,9 @@ model Chat {
 
   @@index([artistId])
   @@index([commissionerId])
+  @@index([commissionId])
   @@index([lastMessageAt, id])
+  @@unique([artistId, commissionerId])
   @@map("chats")
 }
 

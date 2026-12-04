@@ -106,9 +106,13 @@ CREATE TABLE IF NOT EXISTS chats (
   id TEXT PRIMARY KEY,
   artist_id TEXT NOT NULL,
   commissioner_id TEXT NOT NULL,
+  commission_id TEXT,
   created_at TEXT NOT NULL,
+  last_message_at TEXT,
+  UNIQUE (artist_id, commissioner_id),
   FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE,
-  FOREIGN KEY (commissioner_id) REFERENCES commissioners(id) ON DELETE CASCADE
+  FOREIGN KEY (commissioner_id) REFERENCES commissioners(id) ON DELETE CASCADE,
+  FOREIGN KEY (commission_id) REFERENCES commissions(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS messages (
