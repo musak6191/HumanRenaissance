@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS chats (
   commission_id TEXT,
   created_at TEXT NOT NULL,
   last_message_at TEXT,
-  UNIQUE (artist_id, commissioner_id),
+  UNIQUE (commission_id),
   FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE,
   FOREIGN KEY (commissioner_id) REFERENCES commissioners(id) ON DELETE CASCADE,
   FOREIGN KEY (commission_id) REFERENCES commissions(id) ON DELETE CASCADE

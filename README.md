@@ -21,7 +21,8 @@ Hierarchy: 1 Commission belongs to 1 commissioner
             n Artists can be accepted in one commission
             n Artists can be part of one artgroup
             1 Artgroup can have 1 Artboard
-            Each artist-commissioner pair shares one chat across commissions
+            Each commission has one chat; fusion commissions share a group chat,
+            separate from chats for other commissions
 
 Data Scheme:
 

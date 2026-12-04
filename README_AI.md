@@ -30,7 +30,7 @@ Art groups contain one unique `artStyle`, up to three unique string values in `i
 
 Artist-only art-group endpoints include `POST /api/artgroup` to create a group, `GET /api/artgroup/joinable` for cursor-paginated public and invitation-only groups, `GET /api/artgroup/:id` for group details and member counts, and `POST /api/artgroup/:id/join` to join a public group or request membership in an invitation-only group. `GET /api/artgroup/administration` returns all group members to members and pending join requests only to the owner. Owners can accept or decline invitation requests and remove members through the corresponding `/requests/:artistId` and `/members/:artistId` routes. Artists who can view a group can read its persisted PNG artboard through `/api/artgroup/:id/board`; members can edit it according to the owner-controlled permission, while only the owner can change `membersCanEditBoard` through `/board-permissions`. Creating a group adds its owner as the first member and can include a PNG logo as a data URL. An artist can belong to only one group at a time; duplicate membership attempts return `409`.
 
-Chats connect exactly one artist with one commissioner and contain text, picture, or speech-memo messages. Pictures and speech memos are currently stored as string references in RAM; binary file storage and authentication will be added later.
+Each started commission has one chat shared by its commissioner and assigned artists; a fusion commission includes all assigned artists. Chats remain separate across commissions and contain text, picture, speech-memo, or price-offer messages.
 
 ## Data schema
 
