@@ -95,7 +95,7 @@ export default function ViewCommissionArtist({
             </p>
             <p className="artist-commissioner-city">{commission.commissioner?.city}</p>
             <p className="gage-field artist-commission-gage">
-              <span>Gage:</span>
+              Gage:
               <strong>{commission.budget ?? "Not specified"}</strong>
             </p>
             {error && <p className="prompt-status" role="alert">{error}</p>}

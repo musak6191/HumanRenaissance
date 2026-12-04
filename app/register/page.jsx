@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { countries, normalizeCountry } from "../lib/countries";
+import { usePostalCityLookup } from "../lib/usePostalCityLookup";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const cityEdited = useRef(false);
   const [form, setForm] = useState({
     surname: "",
     familyName: "",
@@ -20,6 +23,28 @@ export default function RegisterPage() {
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const locationLookup = usePostalCityLookup({
+    country: form.country,
+    postalCode: form.postalCode,
+    enabled: true,
+    cityEdited,
+    setLocation: setForm,
+  });
+
+  function updateCountry(value) {
+    const country = normalizeCountry(value);
+    cityEdited.current = false;
+    setForm((currentForm) => ({
+      ...currentForm,
+      country,
+      city: "",
+    }));
+  }
+
+  function updatePostalCode(value) {
+    cityEdited.current = false;
+    setForm((currentForm) => ({ ...currentForm, postalCode: value, city: "" }));
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -159,11 +184,18 @@ export default function RegisterPage() {
                 name="country"
                 type="text"
                 aria-label="Country"
+                list="country-options"
+                autoComplete="country-name"
                 value={form.country}
-                onChange={(event) => setForm({ ...form, country: event.target.value })}
+                onChange={(event) => updateCountry(event.target.value)}
                 className="ml-3 h-6 min-w-0 flex-1 border-0 border-b border-[#4a4a4a] bg-transparent px-1 py-0 leading-5 outline-none focus:border-[#ff8800] focus:ring-0"
                 required
               />
+              <datalist id="country-options">
+                {countries.map((country) => (
+                  <option key={country.code} value={country.name} />
+                ))}
+              </datalist>
             </label>
             <label className="flex items-end">
               <span className="w-[130px] shrink-0 text-right">Postal ZIP-Code:</span>
@@ -173,7 +205,8 @@ export default function RegisterPage() {
                 type="text"
                 aria-label="Postal ZIP-Code"
                 value={form.postalCode}
-                onChange={(event) => setForm({ ...form, postalCode: event.target.value })}
+                onChange={(event) => updatePostalCode(event.target.value)}
+                autoComplete="postal-code"
                 className="ml-3 h-6 min-w-0 flex-1 border-0 border-b border-[#4a4a4a] bg-transparent px-1 py-0 leading-5 outline-none focus:border-[#ff8800] focus:ring-0"
                 required
               />
@@ -186,11 +219,20 @@ export default function RegisterPage() {
                 type="text"
                 aria-label="City"
                 value={form.city}
-                onChange={(event) => setForm({ ...form, city: event.target.value })}
+                onChange={(event) => {
+                  cityEdited.current = true;
+                  setForm({ ...form, city: event.target.value });
+                }}
+                autoComplete="address-level2"
                 className="ml-3 h-6 min-w-0 flex-1 border-0 border-b border-[#4a4a4a] bg-transparent px-1 py-0 leading-5 outline-none focus:border-[#ff8800] focus:ring-0"
                 required
               />
             </label>
+            {locationLookup && (
+              <p className="-mt-5 pl-[142px] text-sm text-[#4a4a4a]" role="status">
+                {locationLookup}
+              </p>
+            )}
           </div>
         )}
         {step === 4 && (

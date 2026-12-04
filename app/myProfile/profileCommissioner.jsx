@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import ProfileLocationFields from "./ProfileLocationFields";
 
 export default function ProfileCommissioner({ commissionerId, onBack, navigation }) {
   const [profile, setProfile] = useState(null);
@@ -105,20 +106,7 @@ export default function ProfileCommissioner({ commissionerId, onBack, navigation
               <span>Biography</span>
               <textarea name="biography" value={profile.biography || ""} onChange={updateField} readOnly={!editing} />
             </label>
-            <div className="profile-location">
-              <label>
-                <span>City</span>
-                <input name="city" value={profile.city || ""} onChange={updateField} readOnly={!editing} />
-              </label>
-              <label>
-                <span>Country</span>
-                <input name="country" value={profile.country || ""} onChange={updateField} readOnly={!editing} />
-              </label>
-              <label>
-                <span>ZIP Code</span>
-                <input name="zipCode" value={profile.zipCode || ""} onChange={updateField} readOnly={!editing} />
-              </label>
-            </div>
+            <ProfileLocationFields profile={profile} setProfile={setProfile} editing={editing} />
           </div>
 
           {error && <p className="prompt-status" role="alert">{error}</p>}

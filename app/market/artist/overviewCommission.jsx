@@ -76,7 +76,7 @@ export default function OverviewCommissionArtist({
       {notification && <p className="prompt-status artist-market-notification" role="status">{notification}</p>}
 
       <section className="commission-panel artist-market-panel" aria-labelledby="market-title">
-        <h2 id="market-title"><span>Prompts</span></h2>
+        <h2 id="market-title"><span>Prompts</span> - apply to these!</h2>
         <div className="commission-list">
           {loading ? (
             <p className="commission-item">Loading commissions...</p>
