@@ -27,6 +27,11 @@ router.get("/artist/:id", async (request, response) => {
   try {
     const artist = await prisma.artist.findUnique({
       where: { id: request.params.id },
+      include: {
+        portfolioPictures: {
+          orderBy: { position: "asc" },
+        },
+      },
     });
 
     if (!artist) {
