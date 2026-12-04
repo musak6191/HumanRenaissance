@@ -17,6 +17,7 @@ async function fetchCommission(commissionId) {
 export default function ViewCommissionArtist({
   commissionId,
   artistId,
+  isActive,
   onBack,
   onApplicationSent,
   navigation,
@@ -86,7 +87,9 @@ export default function ViewCommissionArtist({
         <p className="commission-view-message" role="alert">{error}</p>
       ) : (
         <>
-          <h1 className="commission-view-title">Submit application</h1>
+          <h1 className="commission-view-title">
+            {isActive ? "Current commission" : "Submit application"}
+          </h1>
           <section className="applicant-panel artist-commission-detail" aria-labelledby="commission-prompt-title">
             <h2 id="commission-prompt-title"><span>Prompt</span></h2>
             <p className="commission-view-prompt">{commission.prompt}</p>
@@ -109,15 +112,17 @@ export default function ViewCommissionArtist({
             >
               <span aria-hidden="true">←</span>
             </button>
-            <button
-              className="next-button artist-send-portfolio"
-              type="button"
-              onClick={sendPortfolio}
-              disabled={sending}
-            >
-              <span>Send Portfolio</span>
-              <span aria-hidden="true" />
-            </button>
+            {!isActive && (
+              <button
+                className="next-button artist-send-portfolio"
+                type="button"
+                onClick={sendPortfolio}
+                disabled={sending}
+              >
+                <span>Send Portfolio</span>
+                <span aria-hidden="true" />
+              </button>
+            )}
           </div>
         </>
       )}

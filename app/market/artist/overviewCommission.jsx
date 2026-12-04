@@ -13,7 +13,7 @@ function CommissionList({ commissions, emptyMessage, onSelect }) {
       className="commission-item commission-item-button artist-market-item"
       key={commission.id}
       type="button"
-      onClick={() => onSelect(commission.id)}
+      onClick={() => onSelect(commission.id, commission.started)}
     >
       <p>{commission.prompt}</p>
       <span>{commission.commissioner?.familyName} {commission.commissioner?.surname}</span>
@@ -68,12 +68,34 @@ export default function OverviewCommissionArtist({
     };
   }, []);
 
+  const activeCommissions = commissions.filter((commission) => commission.started);
+  const displayedCommissions = commissions.filter((commission) => !commission.started);
+
   return (
     <main className="prompt-page artist-market-page">
       {navigation}
       <header className="prompt-header" aria-label="Human Renaissance">H</header>
       <h1 className="commissions-title">Market</h1>
       {notification && <p className="prompt-status artist-market-notification" role="status">{notification}</p>}
+
+      <section className="commission-panel" aria-labelledby="active-commissions-title">
+        <h2 id="active-commissions-title">
+          Currently <span>running</span> commissions
+        </h2>
+        <div className="commission-list">
+          {loading ? (
+            <p className="commission-item">Loading commissions...</p>
+          ) : error ? (
+            <p className="commission-item" role="alert">{error}</p>
+          ) : (
+            <CommissionList
+              commissions={activeCommissions}
+              emptyMessage="No active commissions."
+              onSelect={onSelectCommission}
+            />
+          )}
+        </div>
+      </section>
 
       <section className="commission-panel artist-market-panel" aria-labelledby="market-title">
         <h2 id="market-title"><span>Prompts</span> - apply to these!</h2>
@@ -84,7 +106,7 @@ export default function OverviewCommissionArtist({
             <p className="commission-item" role="alert">{error}</p>
           ) : (
             <CommissionList
-              commissions={commissions}
+              commissions={displayedCommissions}
               emptyMessage="No commissions available."
               onSelect={onSelectCommission}
             />

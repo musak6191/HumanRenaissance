@@ -360,6 +360,7 @@ export default function HomePage() {
         <ViewCommissionArtist
           commissionId={selectedCommissionId}
           artistId={user.id}
+          isActive={selectedCommissionIsActive}
           onBack={() => setScreen("artist-market")}
           onApplicationSent={(message) => {
             setArtistNotification(message);
@@ -374,9 +375,10 @@ export default function HomePage() {
       <OverviewCommissionArtist
         navigation={artistNavigation}
         notification={artistNotification}
-        onSelectCommission={(commissionId) => {
+        onSelectCommission={(commissionId, isActive) => {
           setArtistNotification("");
           setSelectedCommissionId(commissionId);
+          setSelectedCommissionIsActive(isActive);
           setScreen("artist-commission");
         }}
       />

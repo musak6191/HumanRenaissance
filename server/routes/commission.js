@@ -39,12 +39,21 @@ const hasValidCommissionUpdateDetails = ({
 router.get(["/commission", "/commissions"], async (request, response) => {
   try {
     if (request.user.accountType === "artist") {
-      const marketCommissions = await prisma.commission.findMany({
+      const artistCommissions = await prisma.commission.findMany({
         where: {
-          started: false,
-          artists: { none: {} },
+          OR: [
+            {
+              started: false,
+              artists: { none: {} },
+            },
+            {
+              started: true,
+              artists: { some: { artistId: request.user.userId } },
+            },
+          ],
         },
         include: {
+          artists: true,
           commissioner: {
             select: {
               surname: true,
@@ -55,7 +64,7 @@ router.get(["/commission", "/commissions"], async (request, response) => {
         },
         orderBy: { enteredAt: "desc" },
       });
-      response.json(marketCommissions);
+      response.json(artistCommissions.map(serializeCommission));
       return;
     }
 
@@ -87,8 +96,16 @@ router.get("/commission/:id", async (request, response) => {
         id: request.params.id,
         ...(request.user.accountType === "artist"
           ? {
-              started: false,
-              artists: { none: {} },
+              OR: [
+                {
+                  started: false,
+                  artists: { none: {} },
+                },
+                {
+                  started: true,
+                  artists: { some: { artistId: request.user.userId } },
+                },
+              ],
             }
           : {
               OR: [
