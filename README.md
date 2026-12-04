@@ -151,3 +151,8 @@ and create Art groups
 
 ## Added Artboards 03_12_2026
 So art groups are the communites of the app, and for the members of the community to communicate with one another, I implemented the artboard. Every art group has one art board and on it can the rules, goals or news be written. It´s completely up to the art group to custimize it. With this came other architectural decisions like it having no poling or synchronization whatsoever, if people want the newest version, they need to refresh the page.
+
+## Added Artscape 04_12_2026
+
+Artscape is a feature, where people can, based on where they live, draw on a synchronized world map. It looks up where you live and dedicates a 15 kilometer radius to you, on where you can finally draw, you can also explore other areas to find what other people have drawn there.
+It works with OpenStreetMap Services and Leaflet library and it stores strokes in a new table in the databank and broadcast it with a socket.io event.

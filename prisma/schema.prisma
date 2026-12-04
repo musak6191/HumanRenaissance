@@ -157,6 +157,22 @@ model ArtGroupJoinRequest {
   @@map("art_group_join_requests")
 }
 
+model ArtScapeStroke {
+  id        String   @id
+  authorId  String   @map("author_id")
+  points    String
+  color     String
+  minLat    Float    @map("min_lat")
+  maxLat    Float    @map("max_lat")
+  minLon    Float    @map("min_lon")
+  maxLon    Float    @map("max_lon")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([minLat, maxLat])
+  @@index([minLon, maxLon])
+  @@map("artscape_strokes")
+}
+
 model Chat {
   id             String       @id
   artistId       String       @map("artist_id")

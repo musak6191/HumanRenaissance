@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Abel&family=Source+Serif+4:ital,wght@0,400;1,400&display=swap");
+@import "leaflet/dist/leaflet.css";
 @import "tailwindcss";
 
 @theme {
@@ -171,6 +172,32 @@ body { margin: 0; }
 .chat-item-button { cursor: pointer; }
 .chat-item-button:hover, .chat-item-button:focus-visible { background: rgb(255 136 0 / 8%); }
 .chat-item-button:focus-visible { outline: 2px solid #ff8800; outline-offset: -2px; }
+.artscape-page { min-height: 100vh; padding-bottom: 32px; }
+.artscape-content { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+.artscape-title { margin: 5px 0 10px; color: #4a4a4a; font-family: "Source Serif 4", serif; font-size: 46px; font-weight: 400; letter-spacing: -.05em; line-height: 1; text-align: center; }
+.artscape-description { max-width: 650px; margin: 0 auto 18px; font-family: "Source Serif 4", serif; font-size: 18px; line-height: 1.35; text-align: center; }
+.artscape-toolbar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 0 0 14px; }
+.artscape-draw-button { border: 1px solid #ff8800; padding: 8px 24px; color: #fff; background: #ff8800; cursor: pointer; font: inherit; }
+.artscape-draw-button.is-active { color: #a95700; background: #fff; }
+.artscape-draw-button:disabled { cursor: wait; opacity: .55; }
+.artscape-draw-button:focus-visible, .artscape-color-control input:focus-visible { outline: 2px solid #a95700; outline-offset: 3px; }
+.artscape-color-control { display: flex; align-items: center; gap: 8px; }
+.artscape-color-control input { width: 36px; height: 30px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.artscape-color-control input:disabled { cursor: wait; opacity: .55; }
+.artscape-home-label { font-family: "Source Serif 4", serif; }
+.artscape-map { position: relative; isolation: isolate; overflow: hidden; contain: paint; width: 100%; height: min(68vh, 680px); min-height: 380px; background: #fff; box-shadow: inset 0 1px 5px rgb(74 74 74 / 28%); }
+.artscape-map-drawing { cursor: crosshair; touch-action: none; }
+.leaflet-tooltip.artscape-city-label { border: 0; border-radius: 0; padding: 1px 3px; color: #111; background: #fff; box-shadow: none; font-family: "Abel", sans-serif; font-size: 12px; font-weight: 600; }
+.leaflet-tooltip.artscape-city-label::before { display: none; }
+.artscape-status, .artscape-error { margin: 10px 0; text-align: center; }
+.artscape-error { color: #b42318; }
+.artscape-attribution { margin: 8px 0 0; color: #777; font-size: 12px; text-align: right; }
+@media (max-width: 600px) {
+  .artscape-content { width: calc(100% - 24px); }
+  .artscape-title { font-size: 38px; }
+  .artscape-description { font-size: 16px; }
+  .artscape-map { height: 62vh; min-height: 320px; }
+}
 .chat-avatar { flex: 0 0 62px; width: 62px; height: 62px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 1px 4px rgb(74 74 74 / 28%); }
 .chat-avatar-fallback { display: grid; place-items: center; color: #a95700; background: rgb(255 136 0 / 16%); font-family: "Source Serif 4", serif; font-size: 22px; }
 .chat-item-copy { display: flex; min-width: 0; flex-direction: column; gap: 10px; }

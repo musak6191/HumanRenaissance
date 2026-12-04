@@ -529,3 +529,7 @@ export async function broadcastChatEvent(chatId, event, payload) {
     console.error("Failed to broadcast a chat event.", error);
   }
 }
+
+export function broadcastArtScapeStroke(stroke) {
+  socketServer?.emit("artscape:stroke", stroke);
+}

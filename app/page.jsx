@@ -18,6 +18,7 @@ import ViewArtgroup from "./artgroup/viewArtgroup";
 import CreateArtgroup from "./artgroup/createArtgroup";
 import ManageArtgroup from "./artgroup/manageArtgroup";
 import AdministrateMembers from "./artgroup/administrateMemebers";
+import Artscape from "./artscape/artscape";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
 
@@ -216,6 +217,10 @@ export default function HomePage() {
           setMenuOpen(false);
           setScreen("chats");
         }}
+        onArtScape={() => {
+          setMenuOpen(false);
+          setScreen("artscape");
+        }}
       />
       {callInvitation}
     </>
@@ -240,6 +245,10 @@ export default function HomePage() {
             setMenuOpen(false);
             setScreen("chats");
           }}
+          onArtScape={() => {
+            setMenuOpen(false);
+            setScreen("artscape");
+          }}
           onArtGroups={() => {
             setMenuOpen(false);
             setScreen("artgroup-manage");
@@ -257,6 +266,10 @@ export default function HomePage() {
           onEndCall={() => setScreen("chat-detail")}
         />
       );
+    }
+
+    if (screen === "artscape") {
+      return <Artscape navigation={artistNavigation} />;
     }
 
     if (screen === "chat-detail") {
@@ -368,6 +381,10 @@ export default function HomePage() {
         }}
       />
     );
+  }
+
+  if (screen === "artscape") {
+    return <Artscape navigation={navigation} />;
   }
 
   if (screen === "chat-detail") {
