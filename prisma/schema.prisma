@@ -28,6 +28,7 @@ model Artist {
   portfolioPictures      ArtistPortfolioPicture[]
   commissions            CommissionArtist[]
   commissionApplications CommissionApplicant[]
+  declinedCommissionApplications CommissionDeclinedApplicant[]
   artGroupMembership     ArtGroupArtist?
   artGroupJoinRequests   ArtGroupJoinRequest[]
   chats                  Chat[]
@@ -78,6 +79,7 @@ model Commission {
   commissioner     Commissioner          @relation(fields: [commissionerId], references: [id], onDelete: Cascade)
   artists          CommissionArtist[]
   applicants       CommissionApplicant[]
+  declinedApplicants CommissionDeclinedApplicant[]
   chat             Chat?
 
   @@index([commissionerId])
@@ -104,6 +106,17 @@ model CommissionApplicant {
   @@id([commissionId, artistId])
   @@index([artistId])
   @@map("commission_applicants")
+}
+
+model CommissionDeclinedApplicant {
+  commissionId String     @map("commission_id")
+  artistId     String     @map("artist_id")
+  commission   Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+  artist       Artist     @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([commissionId, artistId])
+  @@index([artistId])
+  @@map("commission_declined_applicants")
 }
 
 model ArtGroup {

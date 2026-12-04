@@ -156,3 +156,7 @@ So art groups are the communites of the app, and for the members of the communit
 
 Artscape is a feature, where people can, based on where they live, draw on a synchronized world map. It looks up where you live and dedicates a 15 kilometer radius to you, on where you can finally draw, you can also explore other areas to find what other people have drawn there.
 It works with OpenStreetMap Services and Leaflet library and it stores strokes in a new table in the databank and broadcast it with a socket.io event.
+
+## Bug fixes 04_12_2026
+
+Now that the implementation of the core features is done, I am now up to fixxing bugs and making sure the functionality works.

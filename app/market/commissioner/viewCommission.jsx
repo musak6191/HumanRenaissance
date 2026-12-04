@@ -23,7 +23,6 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [noMoreApplicants, setNoMoreApplicants] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -97,16 +96,6 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
     setCurrentApplicant(0);
   }, [acceptedArtists]);
 
-  useEffect(() => {
-    if (
-      commission &&
-      applicants.length === 0 &&
-      commission.declinedApplicantIds?.length > 0
-    ) {
-      setNoMoreApplicants(true);
-    }
-  }, [applicants.length, commission]);
-
   async function updateAcceptedArtists(nextAcceptedArtists) {
     if (!commission) {
       return false;
@@ -153,36 +142,27 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
       return;
     }
 
-    const declinedApplicantIds = [
-      ...(commission.declinedApplicantIds || []),
-      applicant.id,
-    ];
     setSaving(true);
     setError("");
 
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/commission/${commission.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...commission,
-          declinedApplicantIds,
-        }),
-      });
+      const response = await authFetch(
+        `${apiBaseUrl}/api/commission/${commission.id}/applicants/${encodeURIComponent(applicant.id)}/decline`,
+        { method: "POST" },
+      );
       const result = await response.json();
 
       if (!response.ok) {
         throw new Error(result.message || "Unable to decline this applicant.");
       }
 
-      setCommission(result);
-      if (currentApplicant >= applicants.length - 1) {
-        setNoMoreApplicants(true);
-      } else {
-        setCurrentApplicant((current) => current + 1);
-      }
+      setCommission((current) => ({
+        ...current,
+        declinedApplicantIds: result.declinedApplicantIds,
+      }));
+      setCurrentApplicant((current) =>
+        Math.max(0, Math.min(current, applicants.length - 2)),
+      );
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -235,7 +215,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
                 Choose the 2. artist for this fusion commission.
               </p>
             )}
-            {applicant && (isActive || !noMoreApplicants) ? (
+            {applicant ? (
               <>
                 <div className={`portfolio-carousel${isActive ? " artist-carousel" : ""}`}>
                   {isActive && applicants.length > 1 && (
@@ -279,7 +259,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
               <p className="no-more-applicants">No more applicants</p>
             )}
             {error && commission && <p className="prompt-status" role="alert">{error}</p>}
-            {!isActive && !noMoreApplicants && <div className="applicant-actions">
+            {!isActive && applicants.length > 0 && <div className="applicant-actions">
               <button type="button" className="decline-applicant" aria-label="Decline applicant" onClick={declineApplicant} disabled={!applicant || saving}>×</button>
               <button type="button" className="accept-applicant" aria-label="Accept applicant" onClick={acceptApplicant} disabled={!applicant || saving}>✓</button>
             </div>}

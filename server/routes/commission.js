@@ -1,7 +1,5 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
-import { getArtist } from "./artist.js";
-import { getCommissioner } from "./commissioner.js";
 import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
 
@@ -12,85 +10,10 @@ const serializeCommission = (commission) => ({
   ...commission,
   artistIds: commission.artists?.map(({ artistId }) => artistId) || [],
   applicantIds: commission.applicants?.map(({ artistId }) => artistId) || [],
+  declinedApplicantIds:
+    commission.declinedApplicants?.map(({ artistId }) => artistId) || [],
 });
 
-let commissions = [
-  {
-    id: "sample-1",
-    commissionerId: "sample-commissioner-1",
-    artistIds: ["sample-artist-1"],
-    started: false,
-    fusionCommission: false,
-    prompt:
-      "Create an intimate oil portrait of a woman at dawn, surrounded by wild fennel and soft blue shadows. It should feel like the first page of a new chapter.",
-    budget: 850,
-    timeline: "2–3 months",
-    enteredAt: "2026-10-20T09:00:00.000Z",
-    startedAt: null,
-  },
-  {
-    id: "sample-2",
-    commissionerId: "sample-commissioner-1",
-    artistIds: ["sample-artist-1"],
-    started: false,
-    fusionCommission: false,
-    prompt:
-      "A cinematic, slightly surreal painting of a rainy Lisbon street at night. Warm windows should glow against indigo pavement, with one red umbrella as the only bright colour.",
-    budget: 1200,
-    timeline: "3–4 months",
-    enteredAt: "2026-10-18T09:00:00.000Z",
-    startedAt: null,
-  },
-  {
-    id: "sample-3",
-    commissionerId: "sample-commissioner-1",
-    artistIds: ["sample-artist-1"],
-    started: false,
-    fusionCommission: false,
-    prompt:
-      "Illustrate a botanical garden filled with the flowers my grandmother grew: dahlias, sweet peas and lavender. Make it feel like a memory held in sunlight.",
-    budget: 500,
-    timeline: "1–2 months",
-    enteredAt: "2026-10-15T09:00:00.000Z",
-    startedAt: null,
-  },
-  {
-    id: "sample-display-1",
-    commissionerId: "sample-commissioner-1",
-    artistIds: [],
-    applicantIds: ["sample-artist-1"],
-    started: false,
-    fusionCommission: false,
-    prompt:
-      "Design a bold, hopeful poster for a new beginning, combining expressive typography with warm sunrise colours.",
-    budget: 650,
-    timeline: "1–2 months",
-    enteredAt: "2026-10-22T09:00:00.000Z",
-    startedAt: null,
-  },
-];
-
-const getCommission = (id) => commissions.find((commission) => commission.id === id);
-const hasValidArtists = (artistIds, fusionCommission) =>
-  Array.isArray(artistIds) &&
-  artistIds.length >= 1 &&
-  (fusionCommission ? artistIds.length >= 2 : artistIds.length === 1) &&
-  new Set(artistIds).size === artistIds.length &&
-  artistIds.every((artistId) => typeof artistId === "string" && getArtist(artistId));
-const hasValidCommissionDetails = ({
-  prompt,
-  commissionerId,
-  artistIds,
-  started,
-  fusionCommission,
-}) =>
-  typeof prompt === "string" &&
-  Boolean(prompt.trim()) &&
-  typeof commissionerId === "string" &&
-  Boolean(getCommissioner(commissionerId)) &&
-  typeof started === "boolean" &&
-  typeof fusionCommission === "boolean" &&
-  hasValidArtists(artistIds, fusionCommission);
 const hasValidCommissionUpdateDetails = ({
   prompt,
   commissionerId,
@@ -147,6 +70,7 @@ router.get(["/commission", "/commissions"], async (request, response) => {
       include: {
         artists: true,
         applicants: true,
+        declinedApplicants: true,
       },
     });
     response.json(commissionsFromDatabase.map(serializeCommission));
@@ -177,6 +101,7 @@ router.get("/commission/:id", async (request, response) => {
       include: {
         artists: true,
         applicants: true,
+        declinedApplicants: true,
         commissioner: {
           select: {
             surname: true,
@@ -241,6 +166,58 @@ router.post("/commission/:id/apply", artistOnly, async (request, response) => {
     response.status(500).json({ message: "Failed to send portfolio." });
   }
 });
+
+router.post(
+  "/commission/:id/applicants/:artistId/decline",
+  commissionerOnly,
+  async (request, response) => {
+    try {
+      const declinedApplicantIds = await prisma.$transaction(async (transaction) => {
+        const commission = await transaction.commission.findFirst({
+          where: {
+            id: request.params.id,
+            commissionerId: request.user.userId,
+            started: false,
+            applicants: { some: { artistId: request.params.artistId } },
+          },
+          select: { id: true },
+        });
+
+        if (!commission) return null;
+
+        await transaction.commissionDeclinedApplicant.upsert({
+          where: {
+            commissionId_artistId: {
+              commissionId: commission.id,
+              artistId: request.params.artistId,
+            },
+          },
+          create: {
+            commissionId: commission.id,
+            artistId: request.params.artistId,
+          },
+          update: {},
+        });
+
+        const declinedApplicants = await transaction.commissionDeclinedApplicant.findMany({
+          where: { commissionId: commission.id },
+          select: { artistId: true },
+        });
+        return declinedApplicants.map(({ artistId }) => artistId);
+      });
+
+      if (!declinedApplicantIds) {
+        response.status(404).json({ message: "Applicant not found." });
+        return;
+      }
+
+      response.json({ declinedApplicantIds });
+    } catch (error) {
+      console.error("Failed to decline the commission applicant.", error);
+      response.status(500).json({ message: "Failed to decline applicant." });
+    }
+  },
+);
 
 router.post(["/commission", "/commissions"], commissionerOnly, async (request, response) => {
   const {
@@ -337,10 +314,11 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
       include: {
         artists: true,
         applicants: true,
+        declinedApplicants: true,
       },
     });
 
-    response.status(201).json(commission);
+    response.status(201).json(serializeCommission(commission));
   } catch (error) {
     console.error("Failed to create the commission in the database.", error);
     response.status(500).json({ message: "Failed to create commission." });
@@ -440,6 +418,7 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
         include: {
           artists: true,
           applicants: true,
+          declinedApplicants: true,
         },
       });
 
@@ -465,7 +444,7 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
       return commission;
     });
 
-    response.json(updatedCommission);
+    response.json(serializeCommission(updatedCommission));
   } catch (error) {
     console.error("Failed to update the commission in the database.", error);
     response.status(500).json({ message: "Failed to update commission." });

@@ -5,20 +5,6 @@ import { requireAccountType } from "../middleware/accountType.js";
 const router = express.Router();
 const isCurrentUser = (request, id) => request.user.userId === id;
 const commissionerOnly = requireAccountType("commissioner");
-export let commissioners = [
-  {
-    id: "sample-commissioner-1",
-    surname: "Renaissance",
-    familyName: "Alex",
-    biography: "A sample commissioner for the in-memory API data.",
-    city: "Berlin",
-    zipCode: "10115",
-    country: "Germany",
-  },
-];
-
-export const getCommissioner = (id) =>
-  commissioners.find((commissioner) => commissioner.id === id);
 
 router.get("/commissioner", async (request, response) => {
   try {

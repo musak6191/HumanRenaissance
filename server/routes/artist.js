@@ -5,20 +5,6 @@ import { requireAccountType } from "../middleware/accountType.js";
 const router = express.Router();
 const isCurrentUser = (request, id) => request.user.userId === id;
 const artistOnly = requireAccountType("artist");
-let artists = [
-  {
-    id: "sample-artist-1",
-    surname: "Painter",
-    familyName: "Alex",
-    biography: "A sample artist for the in-memory API data.",
-    city: "Berlin",
-    zipCode: "10115",
-    country: "Germany",
-    portfolioPictures: [],
-  },
-];
-
-export const getArtist = (id) => artists.find((artist) => artist.id === id);
 const hasValidPortfolioPictures = (portfolioPictures) =>
   portfolioPictures === undefined ||
   (Array.isArray(portfolioPictures) && portfolioPictures.length <= 4);

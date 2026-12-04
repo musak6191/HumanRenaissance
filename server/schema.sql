@@ -61,9 +61,17 @@ CREATE TABLE IF NOT EXISTS commission_artists (
   FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE
 );
 
--- applicantIds is present in the sample commission payload and is kept
--- separately from accepted artists.
+-- applicantIds in the API is projected from this table, separately from
+-- accepted artists.
 CREATE TABLE IF NOT EXISTS commission_applicants (
+  commission_id TEXT NOT NULL,
+  artist_id TEXT NOT NULL,
+  PRIMARY KEY (commission_id, artist_id),
+  FOREIGN KEY (commission_id) REFERENCES commissions(id) ON DELETE CASCADE,
+  FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS commission_declined_applicants (
   commission_id TEXT NOT NULL,
   artist_id TEXT NOT NULL,
   PRIMARY KEY (commission_id, artist_id),
