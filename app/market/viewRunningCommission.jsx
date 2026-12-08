@@ -9,7 +9,11 @@ async function requestJson(path, options) {
   const result = response.status === 204 ? null : await response.json();
 
   if (!response.ok) {
-    throw new Error(result.message || "Unable to load running commission.");
+    const requestError = new Error(
+      result.message || "Unable to load running commission.",
+    );
+    requestError.status = response.status;
+    throw requestError;
   }
 
   return result;
@@ -30,6 +34,7 @@ function formatDate(value) {
 
 export default function ViewRunningCommission({
   commissionId,
+  canClose,
   navigation,
   onBack,
   onChatReady,
@@ -44,6 +49,8 @@ export default function ViewRunningCommission({
   const [todoInput, setTodoInput] = useState("");
   const [todoSaving, setTodoSaving] = useState(false);
   const [todoError, setTodoError] = useState("");
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState("");
 
   const refreshTodos = useCallback(async () => {
     try {
@@ -51,13 +58,17 @@ export default function ViewRunningCommission({
       setTodos(tasks);
       setTodoError("");
     } catch (requestError) {
+      if (requestError.status === 404) {
+        onBack();
+        return;
+      }
       setTodoError(
         requestError instanceof Error
           ? requestError.message
           : "Unable to refresh the shared to-do list.",
       );
     }
-  }, [commissionId]);
+  }, [commissionId, onBack]);
 
   useEffect(() => {
     let active = true;
@@ -187,6 +198,22 @@ export default function ViewRunningCommission({
     }
   }
 
+  async function closeCommission() {
+    if (closing) return;
+    setClosing(true);
+    setCloseError("");
+    try {
+      await requestJson(`/api/commission/${commissionId}/close`, { method: "POST" });
+      onBack();
+    } catch (requestError) {
+      setCloseError(
+        requestError instanceof Error ? requestError.message : "Unable to close commission.",
+      );
+    } finally {
+      setClosing(false);
+    }
+  }
+
   return (
     <main className="prompt-page running-commission-page artist-market-page">
       {navigation}
@@ -310,6 +337,14 @@ export default function ViewRunningCommission({
               </section>
             </aside>
           </div>
+          {canClose && (
+            <footer className="running-commission-footer">
+              {closeError && <p role="alert">{closeError}</p>}
+              <button type="button" onClick={closeCommission} disabled={closing}>
+                {closing ? "Closing commission..." : "Close commission"}
+              </button>
+            </footer>
+          )}
         </>
       ) : null}
     </main>

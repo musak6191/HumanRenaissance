@@ -76,6 +76,7 @@ model Commission {
   fusionCommission Boolean               @default(false) @map("fusion_commission")
   enteredAt        DateTime              @map("entered_at")
   startedAt        DateTime?             @map("started_at")
+  completedAt      DateTime?             @map("completed_at")
   commissioner     Commissioner          @relation(fields: [commissionerId], references: [id], onDelete: Cascade)
   artists          CommissionArtist[]
   applicants       CommissionApplicant[]

@@ -13,11 +13,12 @@ export const activeCommissionWhere = (user) => {
   if (user.accountType === "artist") {
     return {
       started: true,
+      completedAt: null,
       artists: { some: { artistId: user.userId } },
     };
   }
   if (user.accountType === "commissioner") {
-    return { started: true, commissionerId: user.userId };
+    return { started: true, completedAt: null, commissionerId: user.userId };
   }
   return null;
 };

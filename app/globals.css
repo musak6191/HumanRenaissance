@@ -234,6 +234,12 @@ body { margin: 0; }
 .running-commission-error-back:focus-visible { outline: 2px solid #a95700; outline-offset: 3px; }
 .running-chat-placeholder { min-height: 220px; }
 .running-chat-placeholder p { margin-top: 12px; }
+.running-commission-footer { display: flex; width: min(1440px, calc(100% - 48px)); align-items: center; justify-content: flex-end; gap: 18px; margin: 20px auto 0; }
+.running-commission-footer p { margin: 0; color: #b42318; font-size: 14px; }
+.running-commission-footer button { border: 1px solid #ff8800; padding: 10px 20px; color: #fff; background: #ff8800; cursor: pointer; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; }
+.running-commission-footer button:hover, .running-commission-footer button:focus-visible { background: #a95700; }
+.running-commission-footer button:disabled { cursor: wait; opacity: .65; }
+.running-commission-footer button:focus-visible { outline: 2px solid #4a4a4a; outline-offset: 3px; }
 @media (max-width: 900px) {
   .running-commission-layout { grid-template-columns: minmax(0, 1fr); }
   .running-commission-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(260px, auto); }
@@ -241,6 +247,7 @@ body { margin: 0; }
 }
 @media (max-width: 600px) {
   .running-commission-heading, .running-commission-layout { width: calc(100% - 32px); }
+  .running-commission-footer { width: calc(100% - 32px); }
   .running-commission-heading { margin-top: 14px; padding-top: 40px; }
   .running-commission-heading h1 { font-size: 29px; }
   .running-commission-back { top: 0; }

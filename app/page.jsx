@@ -346,6 +346,7 @@ export default function HomePage() {
       return (
         <ViewRunningCommission
           commissionId={selectedCommissionId}
+          canClose={false}
           navigation={artistNavigation}
           onBack={() => setScreen("artist-market")}
           onChatReady={setSelectedChatId}
@@ -400,6 +401,7 @@ export default function HomePage() {
     return (
       <ViewRunningCommission
         commissionId={selectedCommissionId}
+        canClose={user.accountType === "commissioner"}
         navigation={navigation}
         onBack={() => setScreen("commissions")}
         onChatReady={setSelectedChatId}

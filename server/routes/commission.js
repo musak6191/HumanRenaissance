@@ -165,11 +165,60 @@ router.delete("/commission/:id/tasks/:taskId", async (request, response) => {
   }
 });
 
+router.post("/commission/:id/close", commissionerOnly, async (request, response) => {
+  try {
+    const commission = await prisma.commission.findFirst({
+      where: {
+        id: request.params.id,
+        commissionerId: request.user.userId,
+      },
+      select: {
+        id: true,
+        started: true,
+        completedAt: true,
+      },
+    });
+
+    if (!commission) {
+      response.status(404).json({ message: "Commission not found." });
+      return;
+    }
+    if (!commission.started) {
+      response.status(409).json({ message: "Only a running commission can be closed." });
+      return;
+    }
+    if (commission.completedAt) {
+      response.status(409).json({ message: "This commission is already closed." });
+      return;
+    }
+
+    const result = await prisma.commission.updateMany({
+      where: {
+        id: commission.id,
+        commissionerId: request.user.userId,
+        started: true,
+        completedAt: null,
+      },
+      data: { completedAt: new Date() },
+    });
+    if (result.count === 0) {
+      response.status(409).json({ message: "This commission is no longer running." });
+      return;
+    }
+
+    response.status(204).send();
+  } catch (error) {
+    console.error("Failed to close the commission.", error);
+    response.status(500).json({ message: "Failed to close commission." });
+  }
+});
+
 router.get(["/commission", "/commissions"], async (request, response) => {
   try {
     if (request.user.accountType === "artist") {
       const artistCommissions = await prisma.commission.findMany({
         where: {
+          completedAt: null,
           OR: [
             {
               started: false,
@@ -202,6 +251,7 @@ router.get(["/commission", "/commissions"], async (request, response) => {
 
     const commissionsFromDatabase = await prisma.commission.findMany({
       where: {
+        completedAt: null,
         OR: [
           { commissionerId: request.user.userId },
           { artists: { some: { artistId: request.user.userId } } },
@@ -226,6 +276,7 @@ router.get("/commission/:id", async (request, response) => {
     const commission = await prisma.commission.findFirst({
       where: {
         id: request.params.id,
+        completedAt: null,
         ...(request.user.accountType === "artist"
           ? {
               OR: [
@@ -507,6 +558,7 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
         where: {
           id: request.params.id,
           commissionerId: request.user.userId,
+          completedAt: null,
         },
         include: {
           artists: { select: { artistId: true } },
@@ -606,6 +658,7 @@ router.delete("/commission/:id", commissionerOnly, (request, response) => {
       where: {
         id: request.params.id,
         commissionerId: request.user.userId,
+        completedAt: null,
       },
     })
     .then((result) => {
