@@ -101,6 +101,9 @@ export default function ViewCommissionArtist({
               Gage:
               <strong>{commission.budget ?? "Not specified"}</strong>
             </p>
+            {!isActive && commission.applicantIds?.includes(artistId) && (
+              <p className="prompt-status" role="status">You have applied to this prompt.</p>
+            )}
             {error && <p className="prompt-status" role="alert">{error}</p>}
           </section>
           <div className="artist-commission-actions">
@@ -112,7 +115,7 @@ export default function ViewCommissionArtist({
             >
               <span aria-hidden="true">←</span>
             </button>
-            {!isActive && (
+            {!isActive && !commission.applicantIds?.includes(artistId) && (
               <button
                 className="next-button artist-send-portfolio"
                 type="button"

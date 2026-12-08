@@ -69,7 +69,17 @@ export default function OverviewCommissionArtist({
   }, []);
 
   const activeCommissions = commissions.filter((commission) => commission.started);
-  const displayedCommissions = commissions.filter((commission) => !commission.started);
+  const displayedCommissions = commissions.filter(
+    (commission) =>
+      !commission.started &&
+      (!Array.isArray(commission.applicantIds) || commission.applicantIds.length === 0),
+  );
+  const appliedCommissions = commissions.filter(
+    (commission) =>
+      !commission.started &&
+      Array.isArray(commission.applicantIds) &&
+      commission.applicantIds.length > 0,
+  );
 
   return (
     <main className="prompt-page artist-market-page">
@@ -108,6 +118,23 @@ export default function OverviewCommissionArtist({
             <CommissionList
               commissions={displayedCommissions}
               emptyMessage="No commissions available."
+              onSelect={onSelectCommission}
+            />
+          )}
+        </div>
+      </section>
+
+      <section className="commission-panel artist-market-panel" aria-labelledby="applied-prompts-title">
+        <h2 id="applied-prompts-title"><span>Prompts</span> you applied to</h2>
+        <div className="commission-list">
+          {loading ? (
+            <p className="commission-item">Loading commissions...</p>
+          ) : error ? (
+            <p className="commission-item" role="alert">{error}</p>
+          ) : (
+            <CommissionList
+              commissions={appliedCommissions}
+              emptyMessage="You haven't applied to any prompts yet."
               onSelect={onSelectCommission}
             />
           )}

@@ -8,10 +8,9 @@ import OverviewCommission from "./market/commissioner/overviewCommission";
 import ViewCommission from "./market/commissioner/viewCommission";
 import OverviewCommissionArtist from "./market/artist/overviewCommission";
 import ViewCommissionArtist from "./market/artist/viewCommission";
+import ViewRunningCommission from "./market/viewRunningCommission";
 import ProfileCommissioner from "./myProfile/profileCommissioner";
 import ProfileArtist from "./myProfile/profileArtist";
-import ChatOverview from "./chats/chatOverview";
-import Chat from "./chats/chat";
 import CallScreen from "./chats/call";
 import ArtgroupOverview from "./artgroup/ArtgroupOverview";
 import ViewArtgroup from "./artgroup/viewArtgroup";
@@ -63,6 +62,7 @@ export default function HomePage() {
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedArtgroupId, setSelectedArtgroupId] = useState(null);
   const [selectedCommissionIsActive, setSelectedCommissionIsActive] = useState(false);
+  const [callReturnScreen, setCallReturnScreen] = useState("commissions");
   const [artistNotification, setArtistNotification] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
@@ -164,6 +164,7 @@ export default function HomePage() {
   }
 
   function startCall(mode) {
+    setCallReturnScreen(screenRef.current);
     setCallMode(mode);
     setScreen("call");
   }
@@ -171,6 +172,7 @@ export default function HomePage() {
   function acceptIncomingCall() {
     if (!incomingCall) return;
     setSelectedChatId(incomingCall.chatId);
+    setCallReturnScreen(screenRef.current);
     setCallMode(incomingCall.mode);
     setIncomingCall(null);
     setScreen("call");
@@ -213,10 +215,6 @@ export default function HomePage() {
           setMenuOpen(false);
           setScreen("profile");
         }}
-        onChats={() => {
-          setMenuOpen(false);
-          setScreen("chats");
-        }}
         onArtScape={() => {
           setMenuOpen(false);
           setScreen("artscape");
@@ -241,10 +239,6 @@ export default function HomePage() {
             setMenuOpen(false);
             setScreen("artist-profile");
           }}
-          onChats={() => {
-            setMenuOpen(false);
-            setScreen("chats");
-          }}
           onArtScape={() => {
             setMenuOpen(false);
             setScreen("artscape");
@@ -263,36 +257,13 @@ export default function HomePage() {
         <CallScreen
           chatId={selectedChatId}
           mode={callMode}
-          onEndCall={() => setScreen("chat-detail")}
+          onEndCall={() => setScreen(callReturnScreen)}
         />
       );
     }
 
     if (screen === "artscape") {
       return <Artscape navigation={artistNavigation} />;
-    }
-
-    if (screen === "chat-detail") {
-      return (
-        <Chat
-          chatId={selectedChatId}
-          navigation={artistNavigation}
-          onBack={() => setScreen("chats")}
-          onStartCall={startCall}
-        />
-      );
-    }
-
-    if (screen === "chats") {
-      return (
-        <ChatOverview
-          navigation={artistNavigation}
-          onSelectChat={(chatId) => {
-            setSelectedChatId(chatId);
-            setScreen("chat-detail");
-          }}
-        />
-      );
     }
 
     if (screen === "artgroups") {
@@ -371,6 +342,18 @@ export default function HomePage() {
       );
     }
 
+    if (screen === "running-commission") {
+      return (
+        <ViewRunningCommission
+          commissionId={selectedCommissionId}
+          navigation={artistNavigation}
+          onBack={() => setScreen("artist-market")}
+          onChatReady={setSelectedChatId}
+          onStartCall={startCall}
+        />
+      );
+    }
+
     return (
       <OverviewCommissionArtist
         navigation={artistNavigation}
@@ -379,7 +362,7 @@ export default function HomePage() {
           setArtistNotification("");
           setSelectedCommissionId(commissionId);
           setSelectedCommissionIsActive(isActive);
-          setScreen("artist-commission");
+          setScreen(isActive ? "running-commission" : "artist-commission");
         }}
       />
     );
@@ -389,35 +372,12 @@ export default function HomePage() {
     return <Artscape navigation={navigation} />;
   }
 
-  if (screen === "chat-detail") {
-    return (
-      <Chat
-        chatId={selectedChatId}
-        navigation={navigation}
-        onBack={() => setScreen("chats")}
-        onStartCall={startCall}
-      />
-    );
-  }
-
   if (screen === "call") {
     return (
       <CallScreen
         chatId={selectedChatId}
         mode={callMode}
-        onEndCall={() => setScreen("chat-detail")}
-      />
-    );
-  }
-
-  if (screen === "chats") {
-    return (
-      <ChatOverview
-        navigation={navigation}
-        onSelectChat={(chatId) => {
-          setSelectedChatId(chatId);
-          setScreen("chat-detail");
-        }}
+        onEndCall={() => setScreen(callReturnScreen)}
       />
     );
   }
@@ -429,9 +389,21 @@ export default function HomePage() {
         onSelectCommission={(commissionId, isActive) => {
           setSelectedCommissionId(commissionId);
           setSelectedCommissionIsActive(isActive);
-          setScreen("view-commission");
+          setScreen(isActive ? "running-commission" : "view-commission");
         }}
         navigation={navigation}
+      />
+    );
+  }
+
+  if (screen === "running-commission") {
+    return (
+      <ViewRunningCommission
+        commissionId={selectedCommissionId}
+        navigation={navigation}
+        onBack={() => setScreen("commissions")}
+        onChatReady={setSelectedChatId}
+        onStartCall={startCall}
       />
     );
   }

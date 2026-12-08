@@ -81,9 +81,23 @@ model Commission {
   applicants       CommissionApplicant[]
   declinedApplicants CommissionDeclinedApplicant[]
   chats            Chat[]
+  tasks            CommissionTask[]
 
   @@index([commissionerId])
   @@map("commissions")
+}
+
+model CommissionTask {
+  id           String     @id
+  commissionId String     @map("commission_id")
+  text         String
+  completed    Boolean    @default(false)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  commission   Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+
+  @@index([commissionId, createdAt])
+  @@map("commission_tasks")
 }
 
 model CommissionArtist {

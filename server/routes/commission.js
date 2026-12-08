@@ -2,6 +2,7 @@ import express from "express";
 import { randomUUID } from "node:crypto";
 import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
+import { activeCommissionWhere } from "../services/chatService.js";
 
 const router = express.Router();
 const commissionerOnly = requireAccountType("commissioner");
@@ -36,6 +37,134 @@ const hasValidCommissionUpdateDetails = ({
     : artistIds.length === 0 ||
       (fusionCommission ? artistIds.length >= 2 : artistIds.length === 1));
 
+router.get("/commission/:id/tasks", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only commission participants can access tasks." });
+    return;
+  }
+
+  try {
+    const commission = await prisma.commission.findFirst({
+      where: { id: request.params.id, ...commissionWhere },
+      select: { id: true },
+    });
+    if (!commission) {
+      response.status(404).json({ message: "Commission not found or is no longer active." });
+      return;
+    }
+
+    const tasks = await prisma.commissionTask.findMany({
+      where: { commissionId: commission.id },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    response.json(tasks);
+  } catch (error) {
+    console.error("Failed to load commission tasks from the database.", error);
+    response.status(500).json({ message: "Failed to load commission tasks." });
+  }
+});
+
+router.post("/commission/:id/tasks", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only commission participants can manage tasks." });
+    return;
+  }
+  if (
+    typeof request.body?.text !== "string" ||
+    !request.body.text.trim() ||
+    request.body.text.length > 160
+  ) {
+    response.status(400).json({ message: "A task between 1 and 160 characters is required." });
+    return;
+  }
+
+  try {
+    const commission = await prisma.commission.findFirst({
+      where: { id: request.params.id, ...commissionWhere },
+      select: { id: true },
+    });
+    if (!commission) {
+      response.status(404).json({ message: "Commission not found or is no longer active." });
+      return;
+    }
+
+    const task = await prisma.commissionTask.create({
+      data: {
+        id: randomUUID(),
+        commissionId: commission.id,
+        text: request.body.text.trim(),
+      },
+    });
+    response.status(201).json(task);
+  } catch (error) {
+    console.error("Failed to create a commission task.", error);
+    response.status(500).json({ message: "Failed to create commission task." });
+  }
+});
+
+router.put("/commission/:id/tasks/:taskId", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only commission participants can manage tasks." });
+    return;
+  }
+  if (typeof request.body?.completed !== "boolean") {
+    response.status(400).json({ message: "A valid completed value is required." });
+    return;
+  }
+
+  try {
+    const task = await prisma.commissionTask.findFirst({
+      where: {
+        id: request.params.taskId,
+        commissionId: request.params.id,
+        commission: { is: commissionWhere },
+      },
+    });
+    if (!task) {
+      response.status(404).json({ message: "Task not found or commission is no longer active." });
+      return;
+    }
+
+    const updatedTask = await prisma.commissionTask.update({
+      where: { id: task.id },
+      data: { completed: request.body.completed },
+    });
+    response.json(updatedTask);
+  } catch (error) {
+    console.error("Failed to update a commission task.", error);
+    response.status(500).json({ message: "Failed to update commission task." });
+  }
+});
+
+router.delete("/commission/:id/tasks/:taskId", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only commission participants can manage tasks." });
+    return;
+  }
+
+  try {
+    const result = await prisma.commissionTask.deleteMany({
+      where: {
+        id: request.params.taskId,
+        commissionId: request.params.id,
+        commission: { is: commissionWhere },
+      },
+    });
+    if (result.count === 0) {
+      response.status(404).json({ message: "Task not found or commission is no longer active." });
+      return;
+    }
+    response.status(204).send();
+  } catch (error) {
+    console.error("Failed to delete a commission task.", error);
+    response.status(500).json({ message: "Failed to delete commission task." });
+  }
+});
+
 router.get(["/commission", "/commissions"], async (request, response) => {
   try {
     if (request.user.accountType === "artist") {
@@ -54,6 +183,9 @@ router.get(["/commission", "/commissions"], async (request, response) => {
         },
         include: {
           artists: true,
+          applicants: {
+            where: { artistId: request.user.userId },
+          },
           commissioner: {
             select: {
               surname: true,
@@ -117,7 +249,10 @@ router.get("/commission/:id", async (request, response) => {
       },
       include: {
         artists: true,
-        applicants: true,
+        applicants:
+          request.user.accountType === "artist"
+            ? { where: { artistId: request.user.userId } }
+            : true,
         declinedApplicants: true,
         commissioner: {
           select: {

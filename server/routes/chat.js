@@ -96,6 +96,46 @@ router.get("/chat", async (request, response) => {
   }
 });
 
+router.get("/chat/commission/:commissionId", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only artists and commissioners can access chats." });
+    return;
+  }
+
+  try {
+    const chat = await prisma.chat.findFirst({
+      where: {
+        commissionId: request.params.commissionId,
+        commission: { is: commissionWhere },
+      },
+      select: {
+        id: true,
+        messages: {
+          where: { type: "picture" },
+          orderBy: [{ sentAt: "desc" }, { id: "desc" }],
+          select: {
+            id: true,
+            picture: true,
+            sentAt: true,
+            senderId: true,
+          },
+        },
+      },
+    });
+
+    if (!chat) {
+      response.status(404).json({ message: "Chat not found or its commission is no longer active." });
+      return;
+    }
+
+    response.json({ chatId: chat.id, pictures: chat.messages });
+  } catch (error) {
+    console.error("Failed to load commission chat media from the database.", error);
+    response.status(500).json({ message: "Failed to load commission chat media." });
+  }
+});
+
 router.get("/chat/:id", async (request, response) => {
   const commissionWhere = activeCommissionWhere(request.user);
   if (!commissionWhere) {

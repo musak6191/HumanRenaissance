@@ -150,7 +150,14 @@ function ChatMessage({
   );
 }
 
-export default function Chat({ chatId, navigation, onBack, onStartCall }) {
+export default function Chat({
+  chatId,
+  navigation,
+  onBack,
+  onStartCall,
+  embedded = false,
+  onMessagesChange,
+}) {
   const [user, setUser] = useState(null);
   const [chat, setChat] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -175,6 +182,11 @@ export default function Chat({ chatId, navigation, onBack, onStartCall }) {
   const scrollToBottomRef = useRef(false);
   const loadingOlderRef = useRef(false);
   const mediaInputRef = useRef(null);
+  const Screen = embedded ? "section" : "main";
+
+  useEffect(() => {
+    onMessagesChange?.(messages.filter((message) => message.type === "picture"));
+  }, [messages, onMessagesChange]);
 
   useEffect(() => {
     let active = true;
@@ -478,22 +490,22 @@ export default function Chat({ chatId, navigation, onBack, onStartCall }) {
 
   if (!chat && loading) {
     return (
-      <main className="prompt-page chat-conversation-page">
-        {navigation}
-        <header className="prompt-header" aria-label="Human Renaissance">H</header>
+      <Screen className={`prompt-page chat-conversation-page${embedded ? " chat-embedded" : ""}`} aria-label={embedded ? "Commission chat" : undefined}>
+        {!embedded && navigation}
+        {!embedded && <header className="prompt-header" aria-label="Human Renaissance">H</header>}
         <p className="chat-screen-status">Loading chat...</p>
-      </main>
+      </Screen>
     );
   }
 
   if (!chat && loadError) {
     return (
-      <main className="prompt-page chat-conversation-page">
-        {navigation}
-        <header className="prompt-header" aria-label="Human Renaissance">H</header>
+      <Screen className={`prompt-page chat-conversation-page${embedded ? " chat-embedded" : ""}`} aria-label={embedded ? "Commission chat" : undefined}>
+        {!embedded && navigation}
+        {!embedded && <header className="prompt-header" aria-label="Human Renaissance">H</header>}
         <p className="chat-screen-status" role="alert">
           {loadError}
-          <button type="button" className="chat-retry-button" onClick={onBack}>Back to chats</button>
+          {!embedded && <button type="button" className="chat-retry-button" onClick={onBack}>Back to chats</button>}
           <button
             type="button"
             className="chat-retry-button"
@@ -502,7 +514,7 @@ export default function Chat({ chatId, navigation, onBack, onStartCall }) {
             Try again
           </button>
         </p>
-      </main>
+      </Screen>
     );
   }
 
@@ -521,19 +533,19 @@ export default function Chat({ chatId, navigation, onBack, onStartCall }) {
   );
 
   return (
-    <main className="prompt-page chat-conversation-page">
-      {navigation}
-      <header className="prompt-header" aria-label="Human Renaissance">H</header>
+    <Screen className={`prompt-page chat-conversation-page${embedded ? " chat-embedded" : ""}`} aria-label={embedded ? "Commission chat" : undefined}>
+      {!embedded && navigation}
+      {!embedded && <header className="prompt-header" aria-label="Human Renaissance">H</header>}
 
       <div className="chat-conversation-toolbar">
-        <button
+        {!embedded && <button
           className="chat-back-button"
           type="button"
           onClick={onBack}
           aria-label="Back to chats"
         >
           <span aria-hidden="true">‹</span>
-        </button>
+        </button>}
         <h1>{participantNames || "Commission participants"}</h1>
         <div className="chat-call-actions">
           <button type="button" aria-label="Start a video call" onClick={() => onStartCall("video")}>
@@ -657,6 +669,6 @@ export default function Chat({ chatId, navigation, onBack, onStartCall }) {
           </section>
         </div>
       )}
-    </main>
+    </Screen>
   );
 }
