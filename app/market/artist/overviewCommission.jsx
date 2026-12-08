@@ -88,27 +88,46 @@ export default function OverviewCommissionArtist({
       <h1 className="commissions-title">Market</h1>
       {notification && <p className="prompt-status artist-market-notification" role="status">{notification}</p>}
 
-      <section className="commission-panel" aria-labelledby="active-commissions-title">
-        <h2 id="active-commissions-title">
-          Currently <span>running</span> commissions
-        </h2>
-        <div className="commission-list">
-          {loading ? (
-            <p className="commission-item">Loading commissions...</p>
-          ) : error ? (
-            <p className="commission-item" role="alert">{error}</p>
-          ) : (
-            <CommissionList
-              commissions={activeCommissions}
-              emptyMessage="No active commissions."
-              onSelect={onSelectCommission}
-            />
-          )}
-        </div>
-      </section>
+      <div className="artist-market-secondary-panels">
+        <section className="commission-panel artist-market-panel" aria-labelledby="active-commissions-title">
+          <h2 id="active-commissions-title">
+            <span>Currently running</span> commissions
+          </h2>
+          <div className="commission-list">
+            {loading ? (
+              <p className="commission-item">Loading commissions...</p>
+            ) : error ? (
+              <p className="commission-item" role="alert">{error}</p>
+            ) : (
+              <CommissionList
+                commissions={activeCommissions}
+                emptyMessage="No active commissions."
+                onSelect={onSelectCommission}
+              />
+            )}
+          </div>
+        </section>
+
+        <section className="commission-panel artist-market-panel" aria-labelledby="applied-prompts-title">
+          <h2 id="applied-prompts-title">Prompts you <span>applied</span> to</h2>
+          <div className="commission-list">
+            {loading ? (
+              <p className="commission-item">Loading commissions...</p>
+            ) : error ? (
+              <p className="commission-item" role="alert">{error}</p>
+            ) : (
+              <CommissionList
+                commissions={appliedCommissions}
+                emptyMessage="You haven't applied to any prompts yet."
+                onSelect={onSelectCommission}
+              />
+            )}
+          </div>
+        </section>
+      </div>
 
       <section className="commission-panel artist-market-panel" aria-labelledby="market-title">
-        <h2 id="market-title"><span>Prompts</span> - apply to these!</h2>
+        <h2 id="market-title">Prompts - <span>Apply</span> to these!</h2>
         <div className="commission-list">
           {loading ? (
             <p className="commission-item">Loading commissions...</p>
@@ -124,22 +143,6 @@ export default function OverviewCommissionArtist({
         </div>
       </section>
 
-      <section className="commission-panel artist-market-panel" aria-labelledby="applied-prompts-title">
-        <h2 id="applied-prompts-title"><span>Prompts</span> you applied to</h2>
-        <div className="commission-list">
-          {loading ? (
-            <p className="commission-item">Loading commissions...</p>
-          ) : error ? (
-            <p className="commission-item" role="alert">{error}</p>
-          ) : (
-            <CommissionList
-              commissions={appliedCommissions}
-              emptyMessage="You haven't applied to any prompts yet."
-              onSelect={onSelectCommission}
-            />
-          )}
-        </div>
-      </section>
     </main>
   );
 }

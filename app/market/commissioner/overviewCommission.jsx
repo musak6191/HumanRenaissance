@@ -78,7 +78,7 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
 
       <section className="commission-panel" aria-labelledby="active-commissions-title">
         <h2 id="active-commissions-title">
-          Currently <span>running</span> commissions
+          <span>Currently running</span> commissions
         </h2>
         <div className="commission-list">
           {loading ? (
@@ -99,7 +99,7 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
 
       <section className="commission-panel" aria-labelledby="displayed-commissions-title">
         <h2 id="displayed-commissions-title">
-          <span>Your</span> posted commissions
+          Your <span>posted</span> commissions
         </h2>
         <div className="commission-list">
           {loading ? (
