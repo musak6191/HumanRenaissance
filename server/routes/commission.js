@@ -174,17 +174,12 @@ router.post("/commission/:id/close", commissionerOnly, async (request, response)
       },
       select: {
         id: true,
-        started: true,
         completedAt: true,
       },
     });
 
     if (!commission) {
       response.status(404).json({ message: "Commission not found." });
-      return;
-    }
-    if (!commission.started) {
-      response.status(409).json({ message: "Only a running commission can be closed." });
       return;
     }
     if (commission.completedAt) {
@@ -196,13 +191,12 @@ router.post("/commission/:id/close", commissionerOnly, async (request, response)
       where: {
         id: commission.id,
         commissionerId: request.user.userId,
-        started: true,
         completedAt: null,
       },
       data: { completedAt: new Date() },
     });
     if (result.count === 0) {
-      response.status(409).json({ message: "This commission is no longer running." });
+      response.status(409).json({ message: "This commission is already closed." });
       return;
     }
 

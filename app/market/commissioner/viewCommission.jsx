@@ -21,6 +21,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
   const [acceptedArtists, setAcceptedArtists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -186,6 +187,33 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
     });
   }
 
+  async function closeCommission() {
+    if (!commission || closing) return;
+
+    setClosing(true);
+    setError("");
+    try {
+      const response = await authFetch(
+        `${apiBaseUrl}/api/commission/${commission.id}/close`,
+        { method: "POST" },
+      );
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message || "Unable to close commission.");
+      }
+
+      onBack();
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to close commission.",
+      );
+    } finally {
+      setClosing(false);
+    }
+  }
+
   return (
     <main className="prompt-page view-commission-page">
       {navigation}
@@ -201,6 +229,9 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
         <>
           <h1 className="commission-view-title">Your Commission</h1>
           <p className="commission-view-prompt">{commission.prompt}</p>
+          <p className="commission-view-gage">
+            Gage: <span>{commission.budget ?? "Not specified"}</span>
+          </p>
           <section className="applicant-panel" aria-labelledby="applicants-title">
             <h2 id="applicants-title"><span>{isActive ? "Artists" : "Applicants"}</span></h2>
             {isFusionSecondApplicant && (
@@ -257,14 +288,24 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
               <button type="button" className="accept-applicant" aria-label="Accept applicant" onClick={acceptApplicant} disabled={!applicant || saving}>✓</button>
             </div>}
           </section>
-          <button
-            className="commission-back-button"
-            type="button"
-            aria-label="Back to commissions"
-            onClick={onBack}
-          >
-            <span aria-hidden="true">←</span>
-          </button>
+          <div className="commissioner-commission-actions">
+            <button
+              className="close-commission-button"
+              type="button"
+              onClick={closeCommission}
+              disabled={closing || saving}
+            >
+              {closing ? "Closing commission..." : "Close commission"}
+            </button>
+            <button
+              className="commission-back-button"
+              type="button"
+              aria-label="Back to commissions"
+              onClick={onBack}
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+          </div>
         </>
       )}
     </main>
