@@ -13,9 +13,7 @@ function CommissionList({ commissions, emptyMessage, onSelect }) {
       className="commission-item commission-item-button"
       key={commission.id}
       type="button"
-      onClick={() =>
-        onSelect(commission.id, Array.isArray(commission.artistIds) && commission.artistIds.length > 0)
-      }
+      onClick={() => onSelect(commission.id, commission.started)}
     >
       <p>{commission.prompt}</p>
       <span>
@@ -67,12 +65,8 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
     };
   }, []);
 
-  const activeCommissions = commissions.filter(
-    (commission) => Array.isArray(commission.artistIds) && commission.artistIds.length > 0,
-  );
-  const displayedCommissions = commissions.filter(
-    (commission) => !Array.isArray(commission.artistIds) || commission.artistIds.length === 0,
-  );
+  const activeCommissions = commissions.filter((commission) => commission.started);
+  const displayedCommissions = commissions.filter((commission) => !commission.started);
 
   return (
     <main className="prompt-page commissions-page">

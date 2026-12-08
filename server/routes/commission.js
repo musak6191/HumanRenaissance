@@ -30,12 +30,12 @@ const hasValidCommissionUpdateDetails = ({
   Array.isArray(artistIds) &&
   new Set(artistIds).size === artistIds.length &&
   artistIds.every((artistId) => typeof artistId === "string") &&
+  artistIds.length <= (fusionCommission ? 8 : 1) &&
   (started
     ? fusionCommission
       ? artistIds.length >= 2
       : artistIds.length === 1
-    : artistIds.length === 0 ||
-      (fusionCommission ? artistIds.length >= 2 : artistIds.length === 1));
+    : fusionCommission || artistIds.length === 0 || artistIds.length === 1);
 
 router.get("/commission/:id/tasks", async (request, response) => {
   const commissionWhere = activeCommissionWhere(request.user);
@@ -216,7 +216,7 @@ router.get(["/commission", "/commissions"], async (request, response) => {
           OR: [
             {
               started: false,
-              artists: { none: {} },
+              OR: [{ fusionCommission: true }, { artists: { none: {} } }],
             },
             {
               started: true,
@@ -276,7 +276,7 @@ router.get("/commission/:id", async (request, response) => {
               OR: [
                 {
                   started: false,
-                  artists: { none: {} },
+                  OR: [{ fusionCommission: true }, { artists: { none: {} } }],
                 },
                 {
                   started: true,
@@ -327,7 +327,7 @@ router.post("/commission/:id/apply", artistOnly, async (request, response) => {
       where: {
         id: request.params.id,
         started: false,
-        artists: { none: {} },
+        OR: [{ fusionCommission: true }, { artists: { none: {} } }],
       },
     });
 
@@ -457,6 +457,11 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
     !requestedApplicantIds.every((artistId) => typeof artistId === "string")
   ) {
     response.status(400).json({ message: "Artist and applicant IDs must be arrays of unique strings." });
+    return;
+  }
+
+  if (fusionCommission && requestedArtistIds.length > 8) {
+    response.status(400).json({ message: "A fusion commission can have at most 8 artists." });
     return;
   }
 

@@ -169,3 +169,5 @@ So in the last couple of days I was mostly stress-testing the features and searc
 The new task-feature are reinforced by a /commission/:id/task endpoint with a data model entry in prisma. The chats backend remains the same with the socket.io-connection. Another socket.io-connection is also opened for incoming calls, an active call also opens up a seperate socket.io connection. The rest (commission details, chat images, tasks) react to 15-second-polling.
 
 Added a role-based "Close Commission" button 08_12_2026
+
+There was also a feature not functioning right. Fusion commissions, immediatly started after accepting the second applicant, which is not right, the commissioner should be able to accept as many as he likes (max cap at 8 right now to prevent abusing), and just be given the option to start the commission with the already accepted artists whenever he likes.

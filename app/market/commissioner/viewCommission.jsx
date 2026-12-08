@@ -36,6 +36,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
 
         if (active) {
           setCommission(commissionResult);
+          setAcceptedArtists(commissionResult.artistIds || []);
           setArtists(artistsResult);
         }
       } catch (requestError) {
@@ -90,7 +91,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
     setCurrentApplicant(0);
   }, [acceptedArtists]);
 
-  async function updateAcceptedArtists(nextAcceptedArtists) {
+  async function updateAcceptedArtists(nextAcceptedArtists, started) {
     if (!commission) {
       return false;
     }
@@ -107,7 +108,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
         body: JSON.stringify({
           ...commission,
           artistIds: nextAcceptedArtists,
-          started: true,
+          started,
         }),
       });
       const result = await response.json();
@@ -175,16 +176,27 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
 
     const nextAcceptedArtists = [...acceptedArtists, applicant.id];
 
-    if (commission.fusionCommission && nextAcceptedArtists.length < 2) {
-      setAcceptedArtists(nextAcceptedArtists);
+    if (commission.fusionCommission) {
+      updateAcceptedArtists(nextAcceptedArtists, false);
       return;
     }
 
-    updateAcceptedArtists(nextAcceptedArtists).then((updated) => {
+    updateAcceptedArtists(nextAcceptedArtists, true).then((updated) => {
       if (updated) {
         onBack();
       }
     });
+  }
+
+  async function startFusionCommission() {
+    if (acceptedArtists.length < 2 || acceptedArtists.length > 8) {
+      return;
+    }
+
+    const updated = await updateAcceptedArtists(acceptedArtists, true);
+    if (updated) {
+      onBack();
+    }
   }
 
   async function closeCommission() {
@@ -239,6 +251,11 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
                 Choose the 2. artist for this fusion commission.
               </p>
             )}
+            {commission.fusionCommission && acceptedArtists.length >= 8 && (
+              <p className="fusion-applicant-note">
+                The maximum of 8 artists has been accepted.
+              </p>
+            )}
             {applicant ? (
               <>
                 <div className={`portfolio-carousel${isActive ? " artist-carousel" : ""}`}>
@@ -285,10 +302,20 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
             {error && commission && <p className="prompt-status" role="alert">{error}</p>}
             {!isActive && applicants.length > 0 && <div className="applicant-actions">
               <button type="button" className="decline-applicant" aria-label="Decline applicant" onClick={declineApplicant} disabled={!applicant || saving}>×</button>
-              <button type="button" className="accept-applicant" aria-label="Accept applicant" onClick={acceptApplicant} disabled={!applicant || saving}>✓</button>
+              <button type="button" className="accept-applicant" aria-label="Accept applicant" onClick={acceptApplicant} disabled={!applicant || saving || (commission.fusionCommission && acceptedArtists.length >= 8)}>✓</button>
             </div>}
           </section>
           <div className="commissioner-commission-actions">
+            {!isActive && commission.fusionCommission && acceptedArtists.length >= 2 && (
+              <button
+                className="close-commission-button"
+                type="button"
+                onClick={startFusionCommission}
+                disabled={saving}
+              >
+                {saving ? "Starting commission..." : "Start commission"}
+              </button>
+            )}
             <button
               className="close-commission-button"
               type="button"
