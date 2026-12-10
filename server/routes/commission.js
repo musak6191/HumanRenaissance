@@ -215,39 +215,65 @@ router.delete("/commission/:id/tasks/:taskId", async (request, response) => {
 
 router.post("/commission/:id/close", commissionerOnly, async (request, response) => {
   try {
-    const commission = await prisma.commission.findFirst({
-      where: {
-        id: request.params.id,
-        commissionerId: request.user.userId,
-      },
-      select: {
-        id: true,
-        completedAt: true,
-      },
+    const result = await prisma.$transaction(async (transaction) => {
+      const commission = await transaction.commission.findFirst({
+        where: {
+          id: request.params.id,
+          commissionerId: request.user.userId,
+        },
+        include: {
+          artists: {
+            include: {
+              artist: {
+                select: {
+                  artGroupMembership: { select: { artGroupId: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+      if (!commission) return { status: "not_found" };
+      if (commission.completedAt) return { status: "already_closed" };
+
+      const completedAt = new Date();
+      const updateResult = await transaction.commission.updateMany({
+        where: {
+          id: commission.id,
+          commissionerId: request.user.userId,
+          completedAt: null,
+        },
+        data: { completedAt },
+      });
+      if (updateResult.count === 0) return { status: "already_closed" };
+
+      const artGroupIds = [
+        ...new Set(
+          commission.artists
+            .map(({ artist }) => artist.artGroupMembership?.artGroupId)
+            .filter(Boolean),
+        ),
+      ];
+      if (artGroupIds.length > 0) {
+        await transaction.commissionCompletionCredit.createMany({
+          data: artGroupIds.map((artGroupId) => ({
+            commissionId: commission.id,
+            artGroupId,
+          })),
+        });
+      }
+
+      return { status: "closed" };
     });
 
-    if (!commission) {
+    if (result.status === "not_found") {
       response.status(404).json({ message: "Commission not found." });
       return;
     }
-    if (commission.completedAt) {
+    if (result.status === "already_closed") {
       response.status(409).json({ message: "This commission is already closed." });
       return;
     }
-
-    const result = await prisma.commission.updateMany({
-      where: {
-        id: commission.id,
-        commissionerId: request.user.userId,
-        completedAt: null,
-      },
-      data: { completedAt: new Date() },
-    });
-    if (result.count === 0) {
-      response.status(409).json({ message: "This commission is already closed." });
-      return;
-    }
-
     response.status(204).send();
   } catch (error) {
     console.error("Failed to close the commission.", error);

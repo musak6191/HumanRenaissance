@@ -6,7 +6,7 @@ import "./authConfig.js";
 import authRouter from "./routes/auth.js";
 import artistRouter from "./routes/artist.js";
 import artscapeRouter from "./routes/artscape.js";
-import artGroupRouter from "./routes/artgroup.js";
+import artGroupRouter, { settleExpiredWars } from "./routes/artgroup.js";
 import chatRouter from "./routes/chat.js";
 import commissionRouter from "./routes/commission.js";
 import commissionerRouter from "./routes/commissioner.js";
@@ -15,6 +15,17 @@ import { initializeChatSockets } from "./socket.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
+const artWarSettlementIntervalMs = 5 * 60 * 60 * 1000;
+const settleExpiredArtWars = () =>
+  settleExpiredWars().catch((error) =>
+    console.error("Failed to settle expired Art-wars.", error),
+  );
+const artWarSettlementInterval = setInterval(
+  settleExpiredArtWars,
+  artWarSettlementIntervalMs,
+);
+artWarSettlementInterval.unref();
+settleExpiredArtWars();
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || "http://localhost:5173",

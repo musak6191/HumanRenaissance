@@ -190,3 +190,6 @@ Added a logic for unread messages. Users now see in the commission overview scre
 So right now I am planning on a art-war feature. Which lets art group declare a war against other art groups. There will be no accept/decline-logic, if war is declared then war is declared. After the declaration a timer for 5 days start, in these 5 days the artists of each group need to complete as much commissions as possible. The winner will get something, that is not implemented in yet (territorial space on the world map to draw on.)
 
 For now I just expanded the data model to keep account of when commissions credited to artists are done.
+
+Art wars are now implemented! Declaring a war works with a new API endpoint POST /api/artgroup/war, which also creates an ending 5 days later, and puts each contender to a new data table, the active-war table. A completed commission within the 5 days time frame, scores the relating art group one point, which is accounted via a GET /api/artgroup/war endpoint.
+And if requested the server checks the war status, if the war is expired (after the 5 days mark), then the war gets settled. The server also runs a periodic 5 hours fallback check, if noone request the war status.

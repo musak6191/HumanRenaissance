@@ -82,6 +82,7 @@ model Commission {
   artists          CommissionArtist[]
   applicants       CommissionApplicant[]
   declinedApplicants CommissionDeclinedApplicant[]
+  completionCredits CommissionCompletionCredit[]
   chats            Chat[]
   tasks            CommissionTask[]
 
@@ -147,6 +148,11 @@ model ArtGroup {
   interests  ArtGroupInterest[]
   artists    ArtGroupArtist[]
   joinRequests ArtGroupJoinRequest[]
+  warsStarted ArtGroupWar[] @relation("WarChallenger")
+  warsReceived ArtGroupWar[] @relation("WarChallenged")
+  warsWon ArtGroupWar[] @relation("WarWinner")
+  activeWars ArtGroupActiveWar[]
+  commissionCompletionCredits CommissionCompletionCredit[]
 
   @@index([ownerId])
   @@map("art_groups")
@@ -172,6 +178,48 @@ model ArtGroupArtist {
   @@id([artGroupId, artistId])
   @@index([artistId])
   @@map("art_group_artists")
+}
+
+model CommissionCompletionCredit {
+  commissionId String     @map("commission_id")
+  artGroupId   String     @map("art_group_id")
+  commission   Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+  artGroup     ArtGroup   @relation(fields: [artGroupId], references: [id], onDelete: Cascade)
+
+  @@id([commissionId, artGroupId])
+  @@index([artGroupId, commissionId])
+  @@map("commission_completion_credits")
+}
+
+model ArtGroupWar {
+  id                    String               @id
+  challengerArtGroupId  String               @map("challenger_art_group_id")
+  challengedArtGroupId  String               @map("challenged_art_group_id")
+  startedAt             DateTime             @map("started_at")
+  endsAt                DateTime             @map("ends_at")
+  completedAt           DateTime?            @map("completed_at")
+  challengerScore       Int?                 @map("challenger_score")
+  challengedScore       Int?                 @map("challenged_score")
+  winnerArtGroupId      String?              @map("winner_art_group_id")
+  challenger            ArtGroup             @relation("WarChallenger", fields: [challengerArtGroupId], references: [id], onDelete: Cascade)
+  challenged            ArtGroup             @relation("WarChallenged", fields: [challengedArtGroupId], references: [id], onDelete: Cascade)
+  winner                ArtGroup?            @relation("WarWinner", fields: [winnerArtGroupId], references: [id], onDelete: SetNull)
+  activeParticipants   ArtGroupActiveWar[]
+
+  @@index([challengerArtGroupId, startedAt])
+  @@index([challengedArtGroupId, startedAt])
+  @@index([endsAt, completedAt])
+  @@map("art_group_wars")
+}
+
+model ArtGroupActiveWar {
+  artGroupId String     @id @map("art_group_id")
+  warId      String     @map("war_id")
+  artGroup   ArtGroup   @relation(fields: [artGroupId], references: [id], onDelete: Cascade)
+  war        ArtGroupWar @relation(fields: [warId], references: [id], onDelete: Cascade)
+
+  @@index([warId])
+  @@map("art_group_active_wars")
 }
 
 model ArtGroupJoinRequest {

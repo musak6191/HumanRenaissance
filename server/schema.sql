@@ -52,8 +52,8 @@ CREATE TABLE IF NOT EXISTS commissions (
   FOREIGN KEY (commissioner_id) REFERENCES commissioners(id) ON DELETE CASCADE
 );
 
--- A commission counts as completed for each accepted artist when completed_at
--- is set by the commissioner's close action.
+-- artistIds in the commission API represents accepted artists; completed_at
+-- records when the commissioner closes the commission.
 CREATE TABLE IF NOT EXISTS commission_artists (
   commission_id TEXT NOT NULL,
   artist_id TEXT NOT NULL,
@@ -103,6 +103,41 @@ CREATE TABLE IF NOT EXISTS art_group_artists (
   FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE
 );
 
+-- Credit is captured when a commission is closed, so later group membership
+-- changes cannot alter commission scores for an active or completed war.
+CREATE TABLE IF NOT EXISTS commission_completion_credits (
+  commission_id TEXT NOT NULL,
+  art_group_id TEXT NOT NULL,
+  PRIMARY KEY (commission_id, art_group_id),
+  FOREIGN KEY (commission_id) REFERENCES commissions(id) ON DELETE CASCADE,
+  FOREIGN KEY (art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS art_group_wars (
+  id TEXT PRIMARY KEY,
+  challenger_art_group_id TEXT NOT NULL,
+  challenged_art_group_id TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  ends_at TEXT NOT NULL,
+  completed_at TEXT,
+  challenger_score INTEGER,
+  challenged_score INTEGER,
+  winner_art_group_id TEXT,
+  CHECK (challenger_art_group_id <> challenged_art_group_id),
+  FOREIGN KEY (challenger_art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE,
+  FOREIGN KEY (challenged_art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE,
+  FOREIGN KEY (winner_art_group_id) REFERENCES art_groups(id) ON DELETE SET NULL
+);
+
+-- Active participation rows make it impossible for an art group to join
+-- multiple wars at once. Rows are removed when a war expires.
+CREATE TABLE IF NOT EXISTS art_group_active_wars (
+  art_group_id TEXT PRIMARY KEY,
+  war_id TEXT NOT NULL,
+  FOREIGN KEY (art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE,
+  FOREIGN KEY (war_id) REFERENCES art_group_wars(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS chats (
   id TEXT PRIMARY KEY,
   artist_id TEXT NOT NULL,
@@ -144,6 +179,21 @@ CREATE INDEX IF NOT EXISTS idx_commission_artists_artist_id
 
 CREATE INDEX IF NOT EXISTS idx_commission_applicants_artist_id
   ON commission_applicants (artist_id);
+
+CREATE INDEX IF NOT EXISTS idx_commission_completion_credits_art_group_commission
+  ON commission_completion_credits (art_group_id, commission_id);
+
+CREATE INDEX IF NOT EXISTS idx_art_group_wars_challenger_started
+  ON art_group_wars (challenger_art_group_id, started_at);
+
+CREATE INDEX IF NOT EXISTS idx_art_group_wars_challenged_started
+  ON art_group_wars (challenged_art_group_id, started_at);
+
+CREATE INDEX IF NOT EXISTS idx_art_group_wars_ends_completed
+  ON art_group_wars (ends_at, completed_at);
+
+CREATE INDEX IF NOT EXISTS idx_art_group_active_wars_war
+  ON art_group_active_wars (war_id);
 
 CREATE INDEX IF NOT EXISTS idx_art_group_artists_artist_id
   ON art_group_artists (artist_id);

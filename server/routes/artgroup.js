@@ -8,6 +8,12 @@ const artistOnly = requireAccountType("artist");
 const normalizeArtStyle = (artStyle) => artStyle.trim().toLowerCase();
 const maxLogoLength = 2_000_000;
 const maxArtboardLength = 2_000_000;
+const artWarDurationMs = 5 * 24 * 60 * 60 * 1000;
+const warGroupSelection = {
+  id: true,
+  artStyle: true,
+  logo: true,
+};
 const validStringList = (values) =>
   values === undefined ||
   (Array.isArray(values) &&
@@ -60,6 +66,67 @@ const findArtistsInOtherArtGroups = async (artistIds, artGroupId) => {
   });
   return memberships.map(({ artistId }) => artistId);
 };
+const countWarCompletions = (database, artGroupId, startedAt, endsAt) =>
+  database.commissionCompletionCredit.count({
+    where: {
+      artGroupId,
+      commission: {
+        is: { completedAt: { gte: startedAt, lt: endsAt } },
+      },
+    },
+  });
+
+export async function settleExpiredWars() {
+  const now = new Date();
+  const expiredWars = await prisma.artGroupWar.findMany({
+    where: { completedAt: null, endsAt: { lte: now } },
+    select: { id: true },
+  });
+
+  for (const { id } of expiredWars) {
+    await prisma.$transaction(async (transaction) => {
+      const war = await transaction.artGroupWar.findUnique({ where: { id } });
+      if (!war) return;
+      if (war.completedAt) {
+        await transaction.artGroupActiveWar.deleteMany({ where: { warId: war.id } });
+        return;
+      }
+      if (war.endsAt > now) return;
+
+      const [challengerScore, challengedScore] = await Promise.all([
+        countWarCompletions(
+          transaction,
+          war.challengerArtGroupId,
+          war.startedAt,
+          war.endsAt,
+        ),
+        countWarCompletions(
+          transaction,
+          war.challengedArtGroupId,
+          war.startedAt,
+          war.endsAt,
+        ),
+      ]);
+      const winnerArtGroupId =
+        challengerScore === challengedScore
+          ? null
+          : challengerScore > challengedScore
+            ? war.challengerArtGroupId
+            : war.challengedArtGroupId;
+
+      await transaction.artGroupWar.updateMany({
+        where: { id: war.id, completedAt: null },
+        data: {
+          completedAt: war.endsAt,
+          challengerScore,
+          challengedScore,
+          winnerArtGroupId,
+        },
+      });
+      await transaction.artGroupActiveWar.deleteMany({ where: { warId: war.id } });
+    });
+  }
+}
 
 router.get("/artgroup", async (request, response) => {
   try {
@@ -153,6 +220,188 @@ router.get("/artgroup/joinable", artistOnly, async (request, response) => {
   } catch (error) {
     console.error("Failed to load joinable art groups from the database.", error);
     response.status(500).json({ message: "Failed to load art groups." });
+  }
+});
+
+router.get("/artgroup/war", artistOnly, async (request, response) => {
+  try {
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      select: {
+        artGroupId: true,
+        artGroup: { select: { ownerId: true } },
+      },
+    });
+    if (!membership) {
+      response.status(404).json({ message: "You must belong to an art group to view Art-war." });
+      return;
+    }
+
+    await settleExpiredWars();
+    const now = new Date();
+    const [activeWar, previousWar, opponents] = await Promise.all([
+      prisma.artGroupActiveWar.findUnique({
+        where: { artGroupId: membership.artGroupId },
+        include: {
+          war: {
+            include: {
+              challenger: { select: warGroupSelection },
+              challenged: { select: warGroupSelection },
+            },
+          },
+        },
+      }),
+      prisma.artGroupWar.findFirst({
+        where: {
+          completedAt: { not: null },
+          OR: [
+            { challengerArtGroupId: membership.artGroupId },
+            { challengedArtGroupId: membership.artGroupId },
+          ],
+        },
+        orderBy: { completedAt: "desc" },
+        include: {
+          challenger: { select: warGroupSelection },
+          challenged: { select: warGroupSelection },
+        },
+      }),
+      prisma.artGroup.findMany({
+        where: { id: { not: membership.artGroupId } },
+        orderBy: { artStyle: "asc" },
+        select: {
+          ...warGroupSelection,
+          activeWars: { select: { warId: true } },
+        },
+      }),
+    ]);
+
+    let war = null;
+    if (activeWar) {
+      const scoreEnd =
+        activeWar.war.endsAt < now ? activeWar.war.endsAt : now;
+      const [challengerScore, challengedScore] = await Promise.all([
+        countWarCompletions(
+          prisma,
+          activeWar.war.challengerArtGroupId,
+          activeWar.war.startedAt,
+          scoreEnd,
+        ),
+        countWarCompletions(
+          prisma,
+          activeWar.war.challengedArtGroupId,
+          activeWar.war.startedAt,
+          scoreEnd,
+        ),
+      ]);
+      war = {
+        ...activeWar.war,
+        status: "active",
+        challengerScore,
+        challengedScore,
+      };
+    } else if (previousWar) {
+      war = { ...previousWar, status: "completed" };
+    }
+
+    response.json({
+      artGroupId: membership.artGroupId,
+      canDeclareWar: membership.artGroup.ownerId === request.user.userId,
+      war,
+      opponents: opponents.map(({ activeWars, ...opponent }) => ({
+        ...opponent,
+        atWar: activeWars.length > 0,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to load Art-war status.", error);
+    response.status(500).json({ message: "Failed to load Art-war." });
+  }
+});
+
+router.post("/artgroup/war", artistOnly, async (request, response) => {
+  const opponentArtGroupId = request.body?.opponentArtGroupId;
+  if (typeof opponentArtGroupId !== "string" || !opponentArtGroupId.trim()) {
+    response.status(400).json({ message: "A valid opposing art group is required." });
+    return;
+  }
+
+  try {
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      include: { artGroup: { select: { ownerId: true } } },
+    });
+    if (!membership) {
+      response.status(404).json({ message: "You must belong to an art group to declare war." });
+      return;
+    }
+    if (membership.artGroup.ownerId !== request.user.userId) {
+      response.status(403).json({ message: "Only the art group owner can declare war." });
+      return;
+    }
+    if (membership.artGroupId === opponentArtGroupId) {
+      response.status(400).json({ message: "You cannot declare war on your own art group." });
+      return;
+    }
+
+    await settleExpiredWars();
+    const startedAt = new Date();
+    const endsAt = new Date(startedAt.getTime() + artWarDurationMs);
+    const war = await prisma.$transaction(async (transaction) => {
+      const opponent = await transaction.artGroup.findUnique({
+        where: { id: opponentArtGroupId },
+        select: { id: true },
+      });
+      if (!opponent) return { error: "not_found" };
+
+      const activeParticipants = await transaction.artGroupActiveWar.findMany({
+        where: {
+          artGroupId: {
+            in: [membership.artGroupId, opponentArtGroupId],
+          },
+        },
+        select: { artGroupId: true },
+      });
+      if (activeParticipants.length > 0) return { error: "already_at_war" };
+
+      const createdWar = await transaction.artGroupWar.create({
+        data: {
+          id: randomUUID(),
+          challengerArtGroupId: membership.artGroupId,
+          challengedArtGroupId: opponentArtGroupId,
+          startedAt,
+          endsAt,
+        },
+        include: {
+          challenger: { select: warGroupSelection },
+          challenged: { select: warGroupSelection },
+        },
+      });
+      await transaction.artGroupActiveWar.createMany({
+        data: [
+          { artGroupId: membership.artGroupId, warId: createdWar.id },
+          { artGroupId: opponentArtGroupId, warId: createdWar.id },
+        ],
+      });
+      return { war: createdWar };
+    });
+
+    if (war.error === "not_found") {
+      response.status(404).json({ message: "The opposing art group was not found." });
+      return;
+    }
+    if (war.error === "already_at_war") {
+      response.status(409).json({ message: "One of these art groups is already at war." });
+      return;
+    }
+
+    response.status(201).json({ war: war.war });
+  } catch (error) {
+    if (error?.code === "P2002" || error?.code === "P2034") {
+      response.status(409).json({ message: "One of these art groups is already at war." });
+      return;
+    }
+    console.error("Failed to declare Art-war.", error);
+    response.status(500).json({ message: "Failed to declare war." });
   }
 });
 

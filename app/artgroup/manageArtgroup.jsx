@@ -17,6 +17,17 @@ function getInitials(name) {
     .join("");
 }
 
+function formatTimeRemaining(endsAt) {
+  const endTime = Date.parse(endsAt);
+  if (Number.isNaN(endTime)) return "War end time unavailable";
+
+  const remainingMs = Math.max(0, endTime - Date.now());
+  const days = Math.floor(remainingMs / 86_400_000);
+  const hours = Math.floor((remainingMs % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((remainingMs % 3_600_000) / 60_000);
+  return `${days}d ${hours}h ${minutes}m remaining`;
+}
+
 export default function ManageArtgroup({
   navigation,
   onBrowseArtgroups,
@@ -26,6 +37,13 @@ export default function ManageArtgroup({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const [warStatus, setWarStatus] = useState(null);
+  const [warLoading, setWarLoading] = useState(true);
+  const [warError, setWarError] = useState("");
+  const [selectedOpponentId, setSelectedOpponentId] = useState("");
+  const [declaringWar, setDeclaringWar] = useState(false);
+  const [choosingWar, setChoosingWar] = useState(false);
+  const [warRefreshKey, setWarRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -62,6 +80,94 @@ export default function ManageArtgroup({
       active = false;
     };
   }, [onBrowseArtgroups, retryKey]);
+
+  useEffect(() => {
+    if (!artGroup) return undefined;
+    let active = true;
+
+    async function loadWarStatus() {
+      try {
+        const response = await authFetch(`${apiBaseUrl}/api/artgroup/war`);
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load Art-war.");
+        }
+        if (active) {
+          setWarStatus(result);
+          setWarError("");
+        }
+      } catch (requestError) {
+        if (active) {
+          setWarError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load Art-war.",
+          );
+        }
+      } finally {
+        if (active) setWarLoading(false);
+      }
+    }
+
+    setWarLoading(true);
+    loadWarStatus();
+    const interval = setInterval(loadWarStatus, 15000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") loadWarStatus();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [artGroup?.id, warRefreshKey]);
+
+  async function declareWar() {
+    if (!selectedOpponentId || declaringWar || !warStatus?.canDeclareWar) return;
+
+    setDeclaringWar(true);
+    setWarError("");
+    try {
+      const response = await authFetch(`${apiBaseUrl}/api/artgroup/war`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ opponentArtGroupId: selectedOpponentId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to declare war.");
+      }
+
+      setWarStatus((current) => ({
+        ...current,
+        war: {
+          ...result.war,
+          status: "active",
+          challengerScore: 0,
+          challengedScore: 0,
+        },
+        opponents: current.opponents.map((opponent) => ({
+          ...opponent,
+          atWar:
+            opponent.atWar || opponent.id === selectedOpponentId,
+        })),
+      }));
+      setSelectedOpponentId("");
+      setChoosingWar(false);
+      setWarRefreshKey((current) => current + 1);
+    } catch (requestError) {
+      setWarError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to declare war.",
+      );
+    } finally {
+      setDeclaringWar(false);
+    }
+  }
 
   return (
     <main className="prompt-page manage-artgroup-page">
@@ -149,6 +255,147 @@ export default function ManageArtgroup({
             >
               Manage
             </button>
+          </section>
+
+          <section className="manage-artgroup-war" aria-labelledby="art-war-title">
+            <header className="manage-artgroup-war-heading">
+              <h2 id="art-war-title">Art-war</h2>
+              <p>Challenge another art group to a five-day commission contest.</p>
+            </header>
+            {warError && <p className="manage-artgroup-war-error" role="alert">{warError}</p>}
+            {warLoading ? (
+              <p className="manage-artgroup-war-status">Loading Art-war...</p>
+            ) : warStatus?.war && (
+              warStatus.war.status === "active" || !choosingWar
+            ) ? (
+              <div className="manage-artgroup-war-chart">
+                <div className="manage-artgroup-war-chart-heading">
+                  <h3>
+                    {warStatus.war.status === "active" ? "War in progress" : "War results"}
+                  </h3>
+                  {warStatus.war.status === "active" ? (
+                    <p>{formatTimeRemaining(warStatus.war.endsAt)}</p>
+                  ) : (
+                    <p>
+                      {warStatus.war.winnerArtGroupId
+                        ? `${[warStatus.war.challenger, warStatus.war.challenged]
+                            .find(({ id }) => id === warStatus.war.winnerArtGroupId)?.artStyle || "An art group"} won`
+                        : "The war ended in a draw"}
+                    </p>
+                  )}
+                </div>
+                <div
+                  className="manage-artgroup-war-scores"
+                  role="img"
+                  aria-label={`${warStatus.war.challenger.artStyle}: ${warStatus.war.challengerScore} completed commissions. ${warStatus.war.challenged.artStyle}: ${warStatus.war.challengedScore} completed commissions.`}
+                >
+                  {[
+                    {
+                      group: warStatus.war.challenger,
+                      score: warStatus.war.challengerScore,
+                    },
+                    {
+                      group: warStatus.war.challenged,
+                      score: warStatus.war.challengedScore,
+                    },
+                  ].map(({ group, score }) => {
+                    const maxScore = Math.max(
+                      warStatus.war.challengerScore,
+                      warStatus.war.challengedScore,
+                      1,
+                    );
+                    return (
+                      <div className="manage-artgroup-war-score" key={group.id}>
+                        <div className="manage-artgroup-war-score-label">
+                          <strong>{group.artStyle}</strong>
+                          <span>{score} completed</span>
+                        </div>
+                        <div className="manage-artgroup-war-track" aria-hidden="true">
+                          <span style={{ width: `${(score / maxScore) * 100}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="manage-artgroup-war-dates">
+                  Started <time dateTime={warStatus.war.startedAt}>
+                    {new Date(warStatus.war.startedAt).toLocaleString()}
+                  </time>
+                  {" · "}
+                  Ends <time dateTime={warStatus.war.endsAt}>
+                    {new Date(warStatus.war.endsAt).toLocaleString()}
+                  </time>
+                </p>
+                {warStatus.war.status === "completed" && warStatus.canDeclareWar && (
+                  <button
+                    className="manage-artgroup-war-secondary"
+                    type="button"
+                    onClick={() => setChoosingWar(true)}
+                  >
+                    Challenge another art group
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="manage-artgroup-war-setup">
+                {warStatus?.war?.status === "completed" && (
+                  <button
+                    className="manage-artgroup-war-secondary"
+                    type="button"
+                    onClick={() => setChoosingWar(false)}
+                  >
+                    Back to war results
+                  </button>
+                )}
+                <h3>Choose an art group</h3>
+                {!warStatus?.canDeclareWar && (
+                  <p className="manage-artgroup-war-note">
+                    Only your art group owner can declare war.
+                  </p>
+                )}
+                {warStatus?.opponents?.length ? (
+                  <ul className="manage-artgroup-war-opponents">
+                    {warStatus.opponents.map((opponent) => (
+                      <li key={opponent.id}>
+                        <button
+                          className={`manage-artgroup-war-opponent${
+                            selectedOpponentId === opponent.id ? " is-selected" : ""
+                          }`}
+                          type="button"
+                          disabled={opponent.atWar || !warStatus.canDeclareWar || declaringWar}
+                          aria-pressed={selectedOpponentId === opponent.id}
+                          onClick={() => setSelectedOpponentId(opponent.id)}
+                        >
+                          {opponent.logo ? (
+                            <img src={opponent.logo} alt="" />
+                          ) : (
+                            <span className="manage-artgroup-war-opponent-fallback" aria-hidden="true">
+                              {getInitials(opponent.artStyle)}
+                            </span>
+                          )}
+                          <strong>{opponent.artStyle}</strong>
+                          <span>{opponent.atWar ? "Already at war" : "Select group"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="manage-artgroup-war-note">There are no other art groups to challenge.</p>
+                )}
+                <button
+                  className="manage-artgroup-war-declare"
+                  type="button"
+                  disabled={
+                    !selectedOpponentId ||
+                    !warStatus?.canDeclareWar ||
+                    declaringWar
+                  }
+                  onClick={declareWar}
+                >
+                  {declaringWar ? "Declaring war..." : "Declare war"}
+                </button>
+              </div>
+            )}
           </section>
         </div>
       )}
