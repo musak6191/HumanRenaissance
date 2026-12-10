@@ -521,6 +521,111 @@ router.delete(
   },
 );
 
+router.delete("/artgroup/:id/leave", artistOnly, async (request, response) => {
+  const { nextOwnerId, deleteArtGroup } = request.body || {};
+  if (deleteArtGroup !== undefined && typeof deleteArtGroup !== "boolean") {
+    response.status(400).json({ message: "deleteArtGroup must be a boolean." });
+    return;
+  }
+
+  try {
+    const result = await prisma.$transaction(async (transaction) => {
+      const artGroup = await transaction.artGroup.findUnique({
+        where: { id: request.params.id },
+        select: { ownerId: true },
+      });
+      if (!artGroup) {
+        return { status: 404, message: "Art group not found." };
+      }
+
+      const membership = await transaction.artGroupArtist.findUnique({
+        where: { artistId: request.user.userId },
+        select: { artGroupId: true },
+      });
+      if (membership?.artGroupId !== request.params.id) {
+        return { status: 404, message: "You are not a member of this art group." };
+      }
+
+      if (artGroup.ownerId !== request.user.userId) {
+        if (deleteArtGroup === true || nextOwnerId !== undefined) {
+          return { status: 403, message: "Only the art group owner can transfer or delete it." };
+        }
+
+        const removed = await transaction.artGroupArtist.deleteMany({
+          where: { artGroupId: request.params.id, artistId: request.user.userId },
+        });
+        return removed.count === 1
+          ? { status: 204 }
+          : { status: 409, message: "Your art group membership has changed. Please try again." };
+      }
+
+      if (deleteArtGroup === true) {
+        const deleted = await transaction.artGroup.deleteMany({
+          where: { id: request.params.id, ownerId: request.user.userId },
+        });
+        return deleted.count === 1
+          ? { status: 204 }
+          : { status: 409, message: "Art group ownership has changed. Please try again." };
+      }
+
+      if (typeof nextOwnerId !== "string" || !nextOwnerId.trim()) {
+        return {
+          status: 400,
+          message: "Choose a current member as the next owner or choose to delete the art group.",
+        };
+      }
+      if (nextOwnerId === request.user.userId) {
+        return { status: 400, message: "Choose another member as the next owner." };
+      }
+
+      const nextOwnerMembership = await transaction.artGroupArtist.findUnique({
+        where: {
+          artGroupId_artistId: {
+            artGroupId: request.params.id,
+            artistId: nextOwnerId,
+          },
+        },
+        select: { artistId: true },
+      });
+      if (!nextOwnerMembership) {
+        return { status: 400, message: "The next owner must be a current art group member." };
+      }
+
+      const ownershipChanged = await transaction.artGroup.updateMany({
+        where: { id: request.params.id, ownerId: request.user.userId },
+        data: { ownerId: nextOwnerId },
+      });
+      if (ownershipChanged.count !== 1) {
+        return { status: 409, message: "Art group ownership has changed. Please try again." };
+      }
+
+      const removed = await transaction.artGroupArtist.deleteMany({
+        where: { artGroupId: request.params.id, artistId: request.user.userId },
+      });
+      if (removed.count !== 1) {
+        const error = new Error("Art group membership changed during ownership transfer.");
+        error.code = "ARTGROUP_STATE_CHANGED";
+        throw error;
+      }
+
+      return { status: 204 };
+    });
+
+    if (result.status === 204) {
+      response.status(204).send();
+      return;
+    }
+    response.status(result.status).json({ message: result.message });
+  } catch (error) {
+    if (error?.code === "ARTGROUP_STATE_CHANGED") {
+      response.status(409).json({ message: "Your art group membership has changed. Please try again." });
+      return;
+    }
+    console.error("Failed to leave the art group.", error);
+    response.status(500).json({ message: "Failed to leave art group." });
+  }
+});
+
 router.get("/artgroup/:id", artistOnly, async (request, response) => {
   try {
     const artGroup = await prisma.artGroup.findFirst({

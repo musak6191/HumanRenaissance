@@ -16,7 +16,7 @@ function getInitials(name) {
     .join("");
 }
 
-export default function AdministrateMembers({ navigation, onBack }) {
+export default function AdministrateMembers({ navigation, onBack, onLeftGroup }) {
   const [artGroup, setArtGroup] = useState(null);
   const [isOwner, setIsOwner] = useState(false);
   const [joinRequests, setJoinRequests] = useState([]);
@@ -24,6 +24,8 @@ export default function AdministrateMembers({ navigation, onBack }) {
   const [busyAction, setBusyAction] = useState("");
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const [leaveDialogStep, setLeaveDialogStep] = useState("");
+  const [nextOwnerId, setNextOwnerId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -82,6 +84,33 @@ export default function AdministrateMembers({ navigation, onBack }) {
     }
   }
 
+  async function leaveArtGroup(options = {}) {
+    setBusyAction("leave");
+    setError("");
+    try {
+      const response = await authFetch(`${apiBaseUrl}/api/artgroup/${artGroup.id}/leave`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(options),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message || "Unable to leave the art group.");
+      }
+      onLeftGroup();
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to leave the art group.",
+      );
+    } finally {
+      setBusyAction("");
+    }
+  }
+
+  const otherMembers =
+    artGroup?.artists.filter(({ artist }) => artist.id !== artGroup.ownerId) || [];
   const isInvitationOnly = artGroup?.visibility === "invitation";
 
   return (
@@ -228,11 +257,179 @@ export default function AdministrateMembers({ navigation, onBack }) {
             )}
           </section>
 
-          {error && (
+          {!leaveDialogStep && error && (
             <p className="administrate-members-error" role="alert">
               {error}
             </p>
           )}
+
+          <button
+            className="administrate-leave-button"
+            type="button"
+            disabled={Boolean(busyAction)}
+            onClick={() => {
+              setError("");
+              setLeaveDialogStep(isOwner ? "owner-choice" : "member-confirm");
+            }}
+          >
+            Leave art group
+          </button>
+        </div>
+      )}
+
+      {leaveDialogStep && (
+        <div className="administrate-leave-backdrop">
+          <section
+            className="administrate-leave-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-dialog-title"
+          >
+            {leaveDialogStep === "member-confirm" && (
+              <>
+                <h2 id="leave-dialog-title">Leave this art group?</h2>
+                <p>You will no longer be a member of {artGroup.artStyle}.</p>
+                <div className="administrate-leave-actions">
+                  <button
+                    className="administrate-leave-cancel"
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => setLeaveDialogStep("")}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="administrate-leave-confirm"
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => leaveArtGroup()}
+                  >
+                    {busyAction === "leave" ? "Leaving..." : "Leave group"}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {leaveDialogStep === "owner-choice" && (
+              <>
+                <h2 id="leave-dialog-title">Before you leave</h2>
+                <p>
+                  {otherMembers.length > 0
+                    ? "Choose whether to pass ownership to another member or delete the art group."
+                    : "There are no other members to take ownership. You can delete the art group."}
+                </p>
+                <div className="administrate-leave-actions administrate-leave-owner-actions">
+                  {otherMembers.length > 0 && (
+                    <button
+                      className="administrate-leave-confirm"
+                      type="button"
+                      onClick={() => {
+                        setNextOwnerId(otherMembers[0].artist.id);
+                        setError("");
+                        setLeaveDialogStep("choose-owner");
+                      }}
+                    >
+                      Choose next owner
+                    </button>
+                  )}
+                  <button
+                    className="administrate-leave-delete"
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      setLeaveDialogStep("confirm-delete");
+                    }}
+                  >
+                    Delete group and leave
+                  </button>
+                  <button
+                    className="administrate-leave-cancel"
+                    type="button"
+                    onClick={() => setLeaveDialogStep("")}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
+            )}
+
+            {leaveDialogStep === "choose-owner" && (
+              <>
+                <h2 id="leave-dialog-title">Choose the next owner</h2>
+                <p>Select a current member to own {artGroup.artStyle} after you leave.</p>
+                <fieldset className="administrate-next-owner-list">
+                  <legend>Art group members</legend>
+                  {otherMembers.map(({ artist }) => {
+                    const name = getMemberName(artist);
+                    return (
+                      <label key={artist.id}>
+                        <input
+                          type="radio"
+                          name="next-artgroup-owner"
+                          value={artist.id}
+                          checked={nextOwnerId === artist.id}
+                          onChange={() => setNextOwnerId(artist.id)}
+                        />
+                        <span>{name}</span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <div className="administrate-leave-actions">
+                  <button
+                    className="administrate-leave-cancel"
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => setLeaveDialogStep("owner-choice")}
+                  >
+                    Back
+                  </button>
+                  <button
+                    className="administrate-leave-confirm"
+                    type="button"
+                    disabled={Boolean(busyAction) || !nextOwnerId}
+                    onClick={() => leaveArtGroup({ nextOwnerId })}
+                  >
+                    {busyAction === "leave" ? "Transferring..." : "Transfer and leave"}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {leaveDialogStep === "confirm-delete" && (
+              <>
+                <h2 id="leave-dialog-title">Delete {artGroup.artStyle}?</h2>
+                <p>
+                  This permanently deletes the art group and removes all its members. This
+                  cannot be undone.
+                </p>
+                <div className="administrate-leave-actions">
+                  <button
+                    className="administrate-leave-cancel"
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => setLeaveDialogStep("owner-choice")}
+                  >
+                    Back
+                  </button>
+                  <button
+                    className="administrate-leave-delete"
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => leaveArtGroup({ deleteArtGroup: true })}
+                  >
+                    {busyAction === "leave" ? "Deleting..." : "Delete group"}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {error && (
+              <p className="administrate-members-error" role="alert">
+                {error}
+              </p>
+            )}
+          </section>
         </div>
       )}
     </main>

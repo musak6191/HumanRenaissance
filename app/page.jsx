@@ -294,6 +294,7 @@ export default function HomePage() {
         <AdministrateMembers
           navigation={artistNavigation}
           onBack={() => setScreen("artgroup-manage")}
+          onLeftGroup={() => setScreen("artgroups")}
         />
       );
     }
