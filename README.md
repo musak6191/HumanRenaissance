@@ -173,3 +173,5 @@ Added a role-based "Close Commission" button 08_12_2026
 There was also a feature not functioning right. Fusion commissions, immediatly started after accepting the second applicant, which is not right, the commissioner should be able to accept as many as he likes (max cap at 8 right now to prevent abusing), and just be given the option to start the commission with the already accepted artists whenever he likes.
 
 Stresstesting and bug-fixxing continues 10_12_2026
+
+Added a button to full-screen the artboard, although it gets a bit of problems with the resolution. Because it scales a single PNG, maybe I will change the resolution of it. 10_12_2026

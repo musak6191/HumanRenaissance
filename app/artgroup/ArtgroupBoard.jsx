@@ -8,9 +8,14 @@ const canvasHeight = 675;
 
 function getPoint(canvas, event) {
   const bounds = canvas.getBoundingClientRect();
+  const scale = Math.min(bounds.width / canvas.width, bounds.height / canvas.height);
+  const renderedWidth = canvas.width * scale;
+  const renderedHeight = canvas.height * scale;
+  const offsetX = (bounds.width - renderedWidth) / 2;
+  const offsetY = (bounds.height - renderedHeight) / 2;
   return {
-    x: ((event.clientX - bounds.left) / bounds.width) * canvas.width,
-    y: ((event.clientY - bounds.top) / bounds.height) * canvas.height,
+    x: ((event.clientX - bounds.left - offsetX) / renderedWidth) * canvas.width,
+    y: ((event.clientY - bounds.top - offsetY) / renderedHeight) * canvas.height,
   };
 }
 
@@ -32,14 +37,17 @@ function paintBoard(canvas, imageData) {
 export default function ArtgroupBoard({ artGroupId }) {
   const [board, setBoard] = useState(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [isMember, setIsMember] = useState(false);
   const [membersCanEditBoard, setMembersCanEditBoard] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [updatingPermission, setUpdatingPermission] = useState(false);
   const [error, setError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
   const canvasRef = useRef(null);
+  const boardSectionRef = useRef(null);
   const drawingRef = useRef(false);
   const savingRef = useRef(false);
   const dirtyRef = useRef(false);
@@ -57,6 +65,7 @@ export default function ArtgroupBoard({ artGroupId }) {
       }
 
       setIsOwner(result.isOwner);
+      setIsMember(result.isMember);
       setMembersCanEditBoard(result.membersCanEditBoard);
       setCanEdit(result.canEdit);
       if (
@@ -87,6 +96,15 @@ export default function ArtgroupBoard({ artGroupId }) {
     paintBoard(canvas, null);
     loadBoard();
   }, [loadBoard]);
+
+  useEffect(() => {
+    function updateFullscreenState() {
+      setIsFullscreen(document.fullscreenElement === boardSectionRef.current);
+    }
+
+    document.addEventListener("fullscreenchange", updateFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreenState);
+  }, []);
 
   useEffect(() => {
     if (canvasRef.current && !drawingRef.current) {
@@ -174,6 +192,25 @@ export default function ArtgroupBoard({ artGroupId }) {
     await saveBoard();
   }
 
+  async function toggleFullscreen() {
+    const section = boardSectionRef.current;
+    if (!section) return;
+
+    try {
+      if (document.fullscreenElement === section) {
+        await document.exitFullscreen();
+      } else {
+        await section.requestFullscreen();
+      }
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to change artboard display mode.",
+      );
+    }
+  }
+
   async function changeMemberPermission(event) {
     const nextPermission = event.target.checked;
     setUpdatingPermission(true);
@@ -205,7 +242,11 @@ export default function ArtgroupBoard({ artGroupId }) {
   }
 
   return (
-    <section className="artgroup-board-section" aria-label="Art group artboard">
+    <section
+      ref={boardSectionRef}
+      className="artgroup-board-section"
+      aria-label="Art group artboard"
+    >
       {isOwner && (
         <label className="artgroup-board-permission">
           <input
@@ -229,18 +270,38 @@ export default function ArtgroupBoard({ artGroupId }) {
         onPointerCancel={stopDrawing}
         onLostPointerCapture={stopDrawing}
       />
-      {canEdit && (
+      {(canEdit || isOwner || isMember) && (
         <div className="artgroup-board-actions">
-          <button type="button" onClick={clearBoard} disabled={saving}>
-            Clear board
-          </button>
-          {dirtyRef.current && error && (
-            <button type="button" onClick={saveBoard} disabled={saving}>
-              Retry save
-            </button>
+          {canEdit && (
+            <>
+              <button type="button" onClick={clearBoard} disabled={saving}>
+                Clear board
+              </button>
+              {dirtyRef.current && error && (
+                <button type="button" onClick={saveBoard} disabled={saving}>
+                  Retry save
+                </button>
+              )}
+              {saving && <span role="status">Saving...</span>}
+              {saveMessage && <span role="status">{saveMessage}</span>}
+            </>
           )}
-          {saving && <span role="status">Saving...</span>}
-          {saveMessage && <span role="status">{saveMessage}</span>}
+          <button
+            className="artgroup-board-fullscreen"
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? "Exit full screen" : "Enter full screen"}
+            aria-pressed={isFullscreen}
+            title={isFullscreen ? "Exit full screen" : "Enter full screen"}
+          >
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+              {isFullscreen ? (
+                <path d="M8 3v5H3m13-5v5h5M3 16h5v5m13-5h-5v5" />
+              ) : (
+                <path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5" />
+              )}
+            </svg>
+          </button>
         </div>
       )}
       {error && (

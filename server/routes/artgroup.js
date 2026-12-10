@@ -294,6 +294,7 @@ router.get("/artgroup/:id/board", artistOnly, async (request, response) => {
     response.json({
       artboard: artGroup.artboard,
       isOwner,
+      isMember,
       membersCanEditBoard: isMember && artGroup.membersCanEditBoard,
       canEdit: isMember && (isOwner || artGroup.membersCanEditBoard),
     });
