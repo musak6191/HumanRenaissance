@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
@@ -161,6 +161,7 @@ export default function Chat({
   const [user, setUser] = useState(null);
   const [chat, setChat] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [newMessagesStartId, setNewMessagesStartId] = useState(null);
   const [nextCursor, setNextCursor] = useState(null);
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -194,6 +195,7 @@ export default function Chat({
     async function loadChat() {
       setLoading(true);
       setLoadError("");
+      setActionError("");
       try {
         const [userResponse, chatResponse] = await Promise.all([
           authFetch(`${apiBaseUrl}/api/auth/me`),
@@ -215,9 +217,36 @@ export default function Chat({
           setUser(userResult.user);
           setChat(chatResult);
           setMessages(chatResult.messages.slice().reverse());
+          setNewMessagesStartId(chatResult.newMessagesStartId);
           setHasMoreMessages(chatResult.hasMoreMessages);
           setNextCursor(chatResult.nextCursor);
           scrollToBottomRef.current = true;
+
+          const latestMessage = chatResult.messages[0];
+          if (latestMessage) {
+            try {
+              const readResponse = await authFetch(
+                `${apiBaseUrl}/api/chat/${chatId}/read`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ messageId: latestMessage.id }),
+                },
+              );
+              if (!readResponse.ok) {
+                const readResult = await readResponse.json();
+                throw new Error(readResult.message || "Unable to mark chat as read.");
+              }
+            } catch (requestError) {
+              if (active) {
+                setActionError(
+                  requestError instanceof Error
+                    ? requestError.message
+                    : "Unable to mark chat as read.",
+                );
+              }
+            }
+          }
         }
       } catch (requestError) {
         if (active) {
@@ -585,17 +614,23 @@ export default function Chat({
           )}
           <div className="chat-message-list" aria-live="polite">
             {messages.map((message) => (
-              <ChatMessage
-                key={message.id}
-                message={message}
-                senderName={participantById.get(message.senderId) || "Participant"}
-                isOwnMessage={message.senderId === user?.id}
-                showSender={isGroupChat}
-                participants={participants}
-                userId={user?.id}
-                onOfferResponse={respondToOffer}
-                respondingOfferId={respondingOfferId}
-              />
+              <Fragment key={message.id}>
+                {message.id === newMessagesStartId && (
+                  <p className="chat-new-messages-divider" role="separator">
+                    New messages
+                  </p>
+                )}
+                <ChatMessage
+                  message={message}
+                  senderName={participantById.get(message.senderId) || "Participant"}
+                  isOwnMessage={message.senderId === user?.id}
+                  showSender={isGroupChat}
+                  participants={participants}
+                  userId={user?.id}
+                  onOfferResponse={respondToOffer}
+                  respondingOfferId={respondingOfferId}
+                />
+              </Fragment>
             ))}
           </div>
         </div>

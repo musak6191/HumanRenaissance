@@ -15,6 +15,54 @@ const serializeCommission = (commission) => ({
     commission.declinedApplicants?.map(({ artistId }) => artistId) || [],
 });
 
+async function addUnreadMessageStatus(commissions, participantId) {
+  const activeCommissionIds = commissions
+    .filter((commission) => commission.started)
+    .map((commission) => commission.id);
+  if (activeCommissionIds.length === 0) {
+    return commissions.map((commission) => ({ ...commission, hasUnreadMessages: false }));
+  }
+
+  const chats = await prisma.chat.findMany({
+    where: { commissionId: { in: activeCommissionIds } },
+    select: {
+      commissionId: true,
+      createdAt: true,
+      readStates: {
+        where: { participantId },
+        select: { lastReadAt: true, lastReadMessageId: true },
+      },
+      messages: {
+        where: { senderId: { not: participantId } },
+        orderBy: [{ sentAt: "desc" }, { id: "desc" }],
+        take: 1,
+        select: { id: true, sentAt: true },
+      },
+    },
+  });
+  const unreadCommissionIds = new Set(
+    chats
+      .filter((chat) => {
+        const latestIncomingMessage = chat.messages[0];
+        if (!latestIncomingMessage) return false;
+        const readState = chat.readStates[0];
+        const lastReadAt = readState?.lastReadAt ?? chat.createdAt;
+        return (
+          latestIncomingMessage.sentAt > lastReadAt ||
+          (readState?.lastReadMessageId &&
+            latestIncomingMessage.sentAt.getTime() === lastReadAt.getTime() &&
+            latestIncomingMessage.id > readState.lastReadMessageId)
+        );
+      })
+      .map((chat) => chat.commissionId),
+  );
+
+  return commissions.map((commission) => ({
+    ...commission,
+    hasUnreadMessages: unreadCommissionIds.has(commission.id),
+  }));
+}
+
 const hasValidCommissionUpdateDetails = ({
   prompt,
   commissionerId,
@@ -239,7 +287,12 @@ router.get(["/commission", "/commissions"], async (request, response) => {
         },
         orderBy: { enteredAt: "desc" },
       });
-      response.json(artistCommissions.map(serializeCommission));
+      response.json(
+        await addUnreadMessageStatus(
+          artistCommissions.map(serializeCommission),
+          request.user.userId,
+        ),
+      );
       return;
     }
 
@@ -258,7 +311,12 @@ router.get(["/commission", "/commissions"], async (request, response) => {
         declinedApplicants: true,
       },
     });
-    response.json(commissionsFromDatabase.map(serializeCommission));
+    response.json(
+      await addUnreadMessageStatus(
+        commissionsFromDatabase.map(serializeCommission),
+        request.user.userId,
+      ),
+    );
   } catch (error) {
     console.error("Failed to load commissions from the database.", error);
     response.status(500).json({ message: "Failed to load commissions." });

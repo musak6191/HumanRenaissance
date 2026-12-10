@@ -16,6 +16,9 @@ function CommissionList({ commissions, emptyMessage, onSelect }) {
       onClick={() => onSelect(commission.id, commission.started)}
     >
       <p>{commission.prompt}</p>
+      {commission.hasUnreadMessages && (
+        <span className="commission-unread-indicator">New messages</span>
+      )}
       <span>
         {Array.isArray(commission.artistIds) ? commission.artistIds.length : 0} assigned artists
       </span>
@@ -42,6 +45,7 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
 
         if (active) {
           setCommissions(result);
+          setError("");
         }
       } catch (requestError) {
         if (active) {
@@ -59,9 +63,18 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
     }
 
     loadCommissions();
+    const interval = setInterval(loadCommissions, 15000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") loadCommissions();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
 
     return () => {
       active = false;
+      clearInterval(interval);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, []);
 

@@ -207,29 +207,134 @@ router.get("/chat/:id", async (request, response) => {
       }
     }
 
-    const fetchedMessages = await prisma.message.findMany({
-      where: { chatId: chat.id },
-      orderBy: [{ sentAt: "desc" }, { id: "desc" }],
-      take: take + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: {
-        offerResponses: {
-          select: { participantId: true, response: true },
+    const [fetchedMessages, readState] = await Promise.all([
+      prisma.message.findMany({
+        where: { chatId: chat.id },
+        orderBy: [{ sentAt: "desc" }, { id: "desc" }],
+        take: take + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        include: {
+          offerResponses: {
+            select: { participantId: true, response: true },
+          },
         },
-      },
-    });
+      }),
+      prisma.chatRead.findUnique({
+        where: {
+          chatId_participantId: {
+            chatId: chat.id,
+            participantId: request.user.userId,
+          },
+        },
+        select: { lastReadAt: true, lastReadMessageId: true },
+      }),
+    ]);
     const hasMoreMessages = fetchedMessages.length > take;
     const messages = fetchedMessages.slice(0, take);
+    const readAt = readState?.lastReadAt ?? chat.createdAt;
+    const unreadBoundary = await prisma.message.findFirst({
+      where: {
+        chatId: chat.id,
+        senderId: { not: request.user.userId },
+        ...(readState?.lastReadMessageId
+          ? {
+              OR: [
+                { sentAt: { gt: readAt } },
+                {
+                  sentAt: readAt,
+                  id: { gt: readState.lastReadMessageId },
+                },
+              ],
+            }
+          : { sentAt: { gt: readAt } }),
+      },
+      orderBy: [{ sentAt: "asc" }, { id: "asc" }],
+      select: { id: true },
+    });
 
     response.json({
       ...chat,
       messages,
       hasMoreMessages,
       nextCursor: hasMoreMessages ? messages[messages.length - 1].id : null,
+      newMessagesStartId: unreadBoundary?.id ?? null,
     });
   } catch (error) {
     console.error("Failed to load the chat from the database.", error);
     response.status(500).json({ message: "Failed to load chat." });
+  }
+});
+
+router.post("/chat/:id/read", async (request, response) => {
+  const commissionWhere = activeCommissionWhere(request.user);
+  if (!commissionWhere) {
+    response.status(403).json({ message: "Only commission participants can mark chats as read." });
+    return;
+  }
+  if (typeof request.body?.messageId !== "string" || !request.body.messageId) {
+    response.status(400).json({ message: "A message ID is required to mark a chat as read." });
+    return;
+  }
+
+  try {
+    const chat = await prisma.chat.findFirst({
+      where: activeChatWhere(request.params.id, request.user),
+      select: { id: true },
+    });
+    if (!chat) {
+      response.status(404).json({ message: "Chat not found or its commission is no longer active." });
+      return;
+    }
+
+    const message = await prisma.message.findFirst({
+      where: { id: request.body.messageId, chatId: chat.id },
+      select: { id: true, sentAt: true },
+    });
+    if (!message) {
+      response.status(400).json({ message: "The read position does not belong to this chat." });
+      return;
+    }
+
+    const readState = await prisma.chatRead.findUnique({
+      where: {
+        chatId_participantId: {
+          chatId: chat.id,
+          participantId: request.user.userId,
+        },
+      },
+      select: { lastReadAt: true, lastReadMessageId: true },
+    });
+    const isLaterReadPosition =
+      !readState ||
+      message.sentAt > readState.lastReadAt ||
+      (message.sentAt.getTime() === readState.lastReadAt.getTime() &&
+        message.id > (readState.lastReadMessageId || ""));
+
+    if (isLaterReadPosition) {
+      await prisma.chatRead.upsert({
+        where: {
+          chatId_participantId: {
+            chatId: chat.id,
+            participantId: request.user.userId,
+          },
+        },
+        create: {
+          chatId: chat.id,
+          participantId: request.user.userId,
+          lastReadAt: message.sentAt,
+          lastReadMessageId: message.id,
+        },
+        update: {
+          lastReadAt: message.sentAt,
+          lastReadMessageId: message.id,
+        },
+      });
+    }
+
+    response.status(204).send();
+  } catch (error) {
+    console.error("Failed to mark the chat as read.", error);
+    response.status(500).json({ message: "Failed to mark chat as read." });
   }
 });
 

@@ -51,6 +51,7 @@ body { margin: 0; }
 .commission-item-button:focus-visible { outline: 2px solid #ff8800; outline-offset: -2px; }
 .commission-item p { margin: 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.15; }
 .commission-item span { display: block; margin-top: 10px; font-size: 16px; letter-spacing: var(--sans-letter-spacing); }
+.commission-item .commission-unread-indicator { width: fit-content; margin-top: 8px; color: #ff8800; font-size: 14px; font-weight: 700; }
 .new-commission-button { display: block; width: 48px; height: 48px; margin: 11px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; }
 .new-commission-button span { position: relative; display: block; width: 42px; height: 42px; margin: auto; color: #ff8800; transition: transform 160ms ease; }
 .new-commission-button span::before, .new-commission-button span::after { position: absolute; top: 19px; left: 3px; width: 36px; height: 4px; border-radius: 3px; background: currentColor; content: ""; }
@@ -130,6 +131,8 @@ body { margin: 0; }
 .chat-history-status { margin: 8px 0; color: #777; font-size: 13px; text-align: center; }
 .chat-commission-prompt { max-width: 620px; margin: 3px auto 48px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.15; text-align: center; }
 .chat-message-list { display: flex; flex-direction: column; gap: 16px; }
+.chat-new-messages-divider { display: flex; align-items: center; gap: 12px; margin: 8px 0; color: #a95700; font-size: 13px; text-align: center; }
+.chat-new-messages-divider::before, .chat-new-messages-divider::after { flex: 1; border-top: 1px solid rgb(169 87 0 / 40%); content: ""; }
 .chat-message-row { display: flex; justify-content: flex-start; }
 .chat-message-row.is-own-message { justify-content: flex-end; }
 .chat-message-bubble { max-width: min(76%, 520px); padding: 9px 13px 6px; border: 1px solid rgb(74 74 74 / 24%); color: #4a4a4a; background: #fff; overflow-wrap: anywhere; }

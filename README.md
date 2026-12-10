@@ -65,6 +65,13 @@ type
 content / picture / speechMemo
 sentAt
 
+chat_reads
+----------
+chatId FK
+participantId FK
+lastReadAt
+lastReadMessageId
+
 # Documentation
 
 ## Initial Commit 24_10_2026
@@ -175,3 +182,5 @@ There was also a feature not functioning right. Fusion commissions, immediatly s
 Stresstesting and bug-fixxing continues 10_12_2026
 
 Added a button to full-screen the artboard, although it gets a bit of problems with the resolution. Because it scales a single PNG, maybe I will change the resolution of it. 10_12_2026
+
+Added a logic for unread messages. Users now see in the commission overview screen, that there are new messages for him to read. For this I expanded the data model with an entry for unread messages, that track what the last message was.
