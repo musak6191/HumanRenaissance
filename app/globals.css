@@ -298,11 +298,11 @@ body { margin: 0; }
 .artgroup-item-button { width: 100%; border-top: 0; border-right: 0; border-left: 0; background: transparent; cursor: pointer; font: inherit; text-align: left; }
 .artgroup-item-button:hover, .artgroup-item-button:focus-visible { background: rgb(255 136 0 / 8%); }
 .artgroup-item-button:focus-visible { outline: 2px solid #ff8800; outline-offset: -2px; }
-.artgroup-avatar { flex: 0 0 72px; width: 72px; height: 72px; border: 1px solid #777; border-radius: 50%; object-fit: cover; }
+.artgroup-avatar { flex: 0 0 128px; width: 128px; height: 128px; border: 1px solid #777; border-radius: 50%; object-fit: cover; }
 .artgroup-item-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .artgroup-item-style { overflow: hidden; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
 .artgroup-item-interests { overflow: hidden; font-size: 16px; letter-spacing: var(--sans-letter-spacing); line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.artgroup-create-button { display: block; width: 52px; height: 52px; margin: 20px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; font-family: Arial, sans-serif; font-size: 40px; font-weight: 300; line-height: 1; }
+.artgroup-create-button { display: block; width: 128px; height: 128px; margin: 0px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; font-family: Arial, sans-serif; font-size: 128px; font-weight: 400; line-height: 1; }
 .artgroup-create-button:hover { transform: scale(1.08); }
 .artgroup-create-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
 .artgroup-create-form { width: min(748px, calc(100% - 40px)); margin: 0 auto; padding: 175px 0 72px; }

@@ -319,6 +319,7 @@ export default function HomePage() {
           artGroupId={selectedArtgroupId}
           navigation={artistNavigation}
           onBack={() => setScreen("artgroups")}
+          onJoined={() => setScreen("artgroup-manage")}
         />
       );
     }

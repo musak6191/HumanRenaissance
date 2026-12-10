@@ -10,7 +10,7 @@ const accessDescription = {
   private: "This group is private and is not open for joining.",
 };
 
-export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
+export default function ViewArtgroup({ artGroupId, navigation, onBack, onJoined }) {
   const [artGroup, setArtGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
@@ -92,6 +92,9 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack }) {
           alreadyMember: true,
           _count: { ...current._count, artists: current._count.artists + 1 },
         }));
+        if (artGroup.visibility === "public") {
+          onJoined();
+        }
       }
     } catch (requestError) {
       setError(
