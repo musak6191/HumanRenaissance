@@ -302,10 +302,7 @@ export default function HomePage() {
           artistId={user.id}
           navigation={artistNavigation}
           onBack={() => setScreen("artgroups")}
-          onCreated={(artGroupId) => {
-            setSelectedArtgroupId(artGroupId);
-            setScreen("artgroup-detail");
-          }}
+          onCreated={() => setScreen("artgroup-manage")}
         />
       );
     }
