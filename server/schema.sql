@@ -1,6 +1,5 @@
 -- Human Renaissance relational schema.
--- The API currently keeps data in memory; this schema is SQLite-compatible
--- and can be used when the routes are backed by persistent storage.
+-- SQLite-compatible reference schema for the Prisma-backed API.
 
 PRAGMA foreign_keys = ON;
 
@@ -49,10 +48,12 @@ CREATE TABLE IF NOT EXISTS commissions (
   fusion_commission INTEGER NOT NULL DEFAULT 0 CHECK (fusion_commission IN (0, 1)),
   entered_at TEXT NOT NULL,
   started_at TEXT,
+  completed_at TEXT,
   FOREIGN KEY (commissioner_id) REFERENCES commissioners(id) ON DELETE CASCADE
 );
 
--- artistIds in the commission API represents accepted artists.
+-- A commission counts as completed for each accepted artist when completed_at
+-- is set by the commissioner's close action.
 CREATE TABLE IF NOT EXISTS commission_artists (
   commission_id TEXT NOT NULL,
   artist_id TEXT NOT NULL,

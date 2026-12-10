@@ -184,3 +184,9 @@ Stresstesting and bug-fixxing continues 10_12_2026
 Added a button to full-screen the artboard, although it gets a bit of problems with the resolution. Because it scales a single PNG, maybe I will change the resolution of it. 10_12_2026
 
 Added a logic for unread messages. Users now see in the commission overview screen, that there are new messages for him to read. For this I expanded the data model with an entry for unread messages, that track what the last message was.
+
+## New Features incoming! - Art-war - 10_12_2026
+
+So right now I am planning on a art-war feature. Which lets art group declare a war against other art groups. There will be no accept/decline-logic, if war is declared then war is declared. After the declaration a timer for 5 days start, in these 5 days the artists of each group need to complete as much commissions as possible. The winner will get something, that is not implemented in yet (territorial space on the world map to draw on.)
+
+For now I just expanded the data model to keep account of when commissions credited to artists are done.

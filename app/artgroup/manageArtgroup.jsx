@@ -69,7 +69,7 @@ export default function ManageArtgroup({
       <header className="prompt-header" aria-label="Human Renaissance">
         H
       </header>
-
+      <h1 className="commissions-title">Artgroup</h1>
       {loading ? (
         <section className="manage-artgroup-status">
           <p>Loading your art group...</p>
@@ -110,6 +110,8 @@ export default function ManageArtgroup({
             </div>
           </section>
 
+            <ArtgroupBoard artGroupId={artGroup.id} />
+
           <section className="manage-artgroup-members" aria-labelledby="manage-members-title">
             <div className="manage-artgroup-members-heading">
               <h2 id="manage-members-title">Members</h2>
@@ -148,8 +150,6 @@ export default function ManageArtgroup({
               Manage
             </button>
           </section>
-
-          <ArtgroupBoard artGroupId={artGroup.id} />
         </div>
       )}
     </main>
