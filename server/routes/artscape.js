@@ -6,9 +6,6 @@ import { broadcastArtScapeStroke } from "../socket.js";
 const router = express.Router();
 const radiusMeters = 15000;
 const earthRadiusMeters = 6371000;
-const locationCache = new Map();
-let geocodeQueue = Promise.resolve();
-let lastGeocodeAt = 0;
 
 function distanceMeters(first, second) {
   const radians = (degrees) => (degrees * Math.PI) / 180;
@@ -27,75 +24,36 @@ function distanceMeters(first, second) {
   );
 }
 
-async function getProfile(user) {
-  const model = user.accountType === "artist" ? prisma.artist : prisma.commissioner;
-  const profile = await model.findUnique({
-    where: { id: user.userId },
-    select: { city: true, country: true },
+async function getArtGroup(user) {
+  const membership = await prisma.artGroupArtist.findUnique({
+    where: { artistId: user.userId },
+    select: {
+      artGroup: {
+        select: {
+          id: true,
+          artStyle: true,
+          homeLatitude: true,
+          homeLongitude: true,
+        },
+      },
+    },
   });
-  if (!profile?.city?.trim() || !profile?.country?.trim()) {
-    const error = new Error("Add your city and country to your profile to use Artscape.");
+  if (!membership) {
+    const error = new Error("Join an art group to use Artscape.");
     error.status = 400;
     throw error;
   }
-  return {
-    city: profile.city.trim(),
-    country: profile.country.trim(),
-  };
-}
-
-async function geocodeLocation({ city, country }) {
-  const key = `${city.toLocaleLowerCase()}|${country.toLocaleLowerCase()}`;
-  if (locationCache.has(key)) return locationCache.get(key);
-
-  const geocodeRequest = geocodeQueue.then(async () => {
-    const wait = Math.max(0, 1000 - (Date.now() - lastGeocodeAt));
-    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
-    lastGeocodeAt = Date.now();
-
-    const url = new URL("https://nominatim.openstreetmap.org/search");
-    url.searchParams.set("city", city);
-    url.searchParams.set("country", country);
-    url.searchParams.set("format", "jsonv2");
-    url.searchParams.set("limit", "1");
-    const response = await fetch(url, {
-      headers: { "User-Agent": "HumanRenaissance/1.0 (Artscape map)" },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) {
-      throw new Error("The location service could not find your profile city.");
-    }
-    const results = await response.json();
-    const latitude = Number(results[0]?.lat);
-    const longitude = Number(results[0]?.lon);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      const error = new Error("Your profile city could not be found on the map.");
-      error.status = 400;
-      throw error;
-    }
-    return { lat: latitude, lng: longitude };
-  });
-  locationCache.set(key, geocodeRequest);
-  geocodeQueue = geocodeRequest.catch(() => {});
-
-  try {
-    const center = await geocodeRequest;
-    locationCache.set(key, center);
-    return center;
-  } catch (error) {
-    locationCache.delete(key);
-    if (error.status) throw error;
-    console.error("Failed to locate the Artscape profile city.", error);
-    const serviceError = new Error("The location service is temporarily unavailable.");
-    serviceError.status = 503;
-    throw serviceError;
-  }
+  return membership.artGroup;
 }
 
 async function getHomeArea(user) {
-  const profileLocation = await getProfile(user);
-  const center = await geocodeLocation(profileLocation);
-  return { ...profileLocation, center, radiusMeters };
+  const artGroup = await getArtGroup(user);
+  return {
+    artGroupId: artGroup.id,
+    artStyle: artGroup.artStyle,
+    center: { lat: artGroup.homeLatitude, lng: artGroup.homeLongitude },
+    radiusMeters,
+  };
 }
 
 function parseBounds(query) {
@@ -133,7 +91,7 @@ router.get("/artscape/location", async (request, response) => {
   try {
     response.json(await getHomeArea(request.user));
   } catch (error) {
-    if (error.status) {
+    if (error?.status) {
       response.status(error.status).json({ message: error.message });
       return;
     }
@@ -162,8 +120,10 @@ router.get("/artscape/strokes", async (request, response) => {
           ],
         };
   try {
+    const artGroup = await getArtGroup(request.user);
     const strokes = await prisma.artScapeStroke.findMany({
       where: {
+        artGroupId: artGroup.id,
         minLat: { lte: bounds.north },
         maxLat: { gte: bounds.south },
         ...longitudeWhere,
@@ -172,6 +132,10 @@ router.get("/artscape/strokes", async (request, response) => {
     });
     response.json({ strokes: strokes.map(serializeStroke) });
   } catch (error) {
+    if (error?.status) {
+      response.status(error.status).json({ message: error.message });
+      return;
+    }
     console.error("Failed to load Artscape strokes.", error);
     response.status(500).json({ message: "Failed to load shared artwork." });
   }
@@ -206,7 +170,7 @@ router.post("/artscape/strokes", async (request, response) => {
       points.some((point) => distanceMeters(homeArea.center, point) > homeArea.radiusMeters)
     ) {
       response.status(400).json({
-        message: "Strokes must stay within 15 km of your profile city.",
+        message: "Strokes must stay within 15 km of your art group's home location.",
       });
       return;
     }
@@ -214,6 +178,7 @@ router.post("/artscape/strokes", async (request, response) => {
     const stroke = await prisma.artScapeStroke.create({
       data: {
         id: randomUUID(),
+        artGroupId: homeArea.artGroupId,
         authorId: request.user.userId,
         points: JSON.stringify(points),
         color,

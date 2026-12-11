@@ -212,10 +212,6 @@ export default function HomePage() {
           setMenuOpen(false);
           setScreen("profile");
         }}
-        onArtScape={() => {
-          setMenuOpen(false);
-          setScreen("artscape");
-        }}
       />
       {callInvitation}
     </>

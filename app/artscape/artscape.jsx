@@ -113,7 +113,7 @@ export default function Artscape({ navigation }) {
         const response = await authFetch(`${apiBaseUrl}/api/artscape/location`);
         const result = await response.json();
         if (!response.ok) {
-          throw new Error(result.message || "Unable to find your home area.");
+          throw new Error(result.message || "Unable to find your art group's home area.");
         }
         if (active) {
           setLocation(result);
@@ -124,7 +124,7 @@ export default function Artscape({ navigation }) {
           setError(
             requestError instanceof Error
               ? requestError.message
-              : "Unable to find your home area.",
+              : "Unable to find your art group's home area.",
           );
         }
       } finally {
@@ -323,7 +323,7 @@ export default function Artscape({ navigation }) {
               if (!response.ok) {
                 throw new Error(result.message || "Unable to save your stroke.");
               }
-              setNotice("Your stroke is shared on the world map.");
+              setNotice("Your stroke is shared in your art group's space.");
               setError("");
               loadStrokes();
             })
@@ -437,8 +437,8 @@ export default function Artscape({ navigation }) {
           Artscape
         </h1>
         <p className="artscape-description">
-          Explore the world and add your mark. Everyone can see every stroke; draw mode shows
-          your 15 km area around your profile city.
+          Explore your art group's drawing space and add your mark. Group members share every
+          stroke; draw mode shows the group's 15 km area.
         </p>
         <div className="artscape-toolbar">
           <button
@@ -460,11 +460,11 @@ export default function Artscape({ navigation }) {
           </label>
           {location && (
             <span className="artscape-home-label">
-              {location.city}, {location.country}
+              {location.artStyle}
             </span>
           )}
         </div>
-        {loading && <p className="artscape-status">Finding your profile city...</p>}
+        {loading && <p className="artscape-status">Finding your art group's home location...</p>}
         {!loading && !location && (
           <p className="artscape-error" role="alert">
             {error}
@@ -474,7 +474,7 @@ export default function Artscape({ navigation }) {
           <div
             ref={mapContainerRef}
             className={`artscape-map${drawMode ? " artscape-map-drawing" : ""}`}
-            aria-label={`Shared monochrome world map. ${
+            aria-label={`Shared art group map. ${
               drawMode ? "The circle marks your drawing area." : "Enable drawing to show your area."
             }`}
           />

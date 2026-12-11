@@ -137,22 +137,25 @@ model CommissionDeclinedApplicant {
 }
 
 model ArtGroup {
-  id         String              @id
-  ownerId    String?             @map("owner_id")
-  artStyle   String              @unique @map("art_style")
-  visibility String
-  logo       String?
-  artboard   String?
-  membersCanEditBoard Boolean @default(false) @map("members_can_edit_board")
-  owner      Registration?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
-  interests  ArtGroupInterest[]
-  artists    ArtGroupArtist[]
-  joinRequests ArtGroupJoinRequest[]
-  warsStarted ArtGroupWar[] @relation("WarChallenger")
-  warsReceived ArtGroupWar[] @relation("WarChallenged")
-  warsWon ArtGroupWar[] @relation("WarWinner")
-  activeWars ArtGroupActiveWar[]
+  id              String              @id
+  ownerId         String?             @map("owner_id")
+  artStyle        String              @unique @map("art_style")
+  visibility      String
+  logo            String?
+  artboard        String?
+  homeLatitude    Float               @default(0) @map("home_latitude")
+  homeLongitude   Float               @default(0) @map("home_longitude")
+  membersCanEditBoard Boolean         @default(false) @map("members_can_edit_board")
+  owner           Registration?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  interests       ArtGroupInterest[]
+  artists         ArtGroupArtist[]
+  joinRequests    ArtGroupJoinRequest[]
+  warsStarted     ArtGroupWar[]       @relation("WarChallenger")
+  warsReceived    ArtGroupWar[]       @relation("WarChallenged")
+  warsWon         ArtGroupWar[]       @relation("WarWinner")
+  activeWars      ArtGroupActiveWar[]
   commissionCompletionCredits CommissionCompletionCredit[]
+  artScapeStrokes ArtScapeStroke[]
 
   @@index([ownerId])
   @@map("art_groups")
@@ -235,16 +238,19 @@ model ArtGroupJoinRequest {
 }
 
 model ArtScapeStroke {
-  id        String   @id
-  authorId  String   @map("author_id")
-  points    String
-  color     String
-  minLat    Float    @map("min_lat")
-  maxLat    Float    @map("max_lat")
-  minLon    Float    @map("min_lon")
-  maxLon    Float    @map("max_lon")
-  createdAt DateTime @default(now()) @map("created_at")
+  id         String   @id
+  artGroupId String   @map("art_group_id")
+  authorId   String   @map("author_id")
+  points     String
+  color      String
+  minLat     Float    @map("min_lat")
+  maxLat     Float    @map("max_lat")
+  minLon     Float    @map("min_lon")
+  maxLon     Float    @map("max_lon")
+  createdAt  DateTime @default(now()) @map("created_at")
+  artGroup   ArtGroup @relation(fields: [artGroupId], references: [id], onDelete: Cascade)
 
+  @@index([artGroupId])
   @@index([minLat, maxLat])
   @@index([minLon, maxLon])
   @@map("artscape_strokes")

@@ -76,6 +76,13 @@ const countWarCompletions = (database, artGroupId, startedAt, endsAt) =>
     },
   });
 
+const randomHomeLocation = () => ({
+  homeLatitude:
+    (Math.asin((2 * Math.random() - 1) * Math.sin((80 * Math.PI) / 180)) * 180) /
+    Math.PI,
+  homeLongitude: Math.random() * 360 - 180,
+});
+
 export async function settleExpiredWars() {
   const now = new Date();
   const expiredWars = await prisma.artGroupWar.findMany({
@@ -1056,6 +1063,7 @@ router.post("/artgroup", artistOnly, async (request, response) => {
         artStyle: artStyle.trim(),
         visibility,
         logo,
+        ...randomHomeLocation(),
         interests: {
           create: (interests || []).map((interest, position) => ({
             interest: interest.trim(),

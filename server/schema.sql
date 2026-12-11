@@ -83,7 +83,9 @@ CREATE TABLE IF NOT EXISTS commission_declined_applicants (
 CREATE TABLE IF NOT EXISTS art_groups (
   id TEXT PRIMARY KEY,
   art_style TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  visibility TEXT NOT NULL CHECK (visibility IN ('public', 'private', 'invitation'))
+  visibility TEXT NOT NULL CHECK (visibility IN ('public', 'private', 'invitation')),
+  home_latitude REAL NOT NULL DEFAULT 0,
+  home_longitude REAL NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS art_group_interests (
@@ -206,3 +208,26 @@ CREATE INDEX IF NOT EXISTS idx_chats_commissioner_id
 
 CREATE INDEX IF NOT EXISTS idx_messages_chat_id_sent_at
   ON messages (chat_id, sent_at);
+
+CREATE TABLE IF NOT EXISTS artscape_strokes (
+  id TEXT PRIMARY KEY,
+  art_group_id TEXT NOT NULL,
+  author_id TEXT NOT NULL,
+  points TEXT NOT NULL,
+  color TEXT NOT NULL,
+  min_lat REAL NOT NULL,
+  max_lat REAL NOT NULL,
+  min_lon REAL NOT NULL,
+  max_lon REAL NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_artscape_strokes_art_group_id
+  ON artscape_strokes (art_group_id);
+
+CREATE INDEX IF NOT EXISTS idx_artscape_strokes_min_lat_max_lat
+  ON artscape_strokes (min_lat, max_lat);
+
+CREATE INDEX IF NOT EXISTS idx_artscape_strokes_min_lon_max_lon
+  ON artscape_strokes (min_lon, max_lon);

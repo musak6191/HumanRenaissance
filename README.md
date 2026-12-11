@@ -193,3 +193,9 @@ For now I just expanded the data model to keep account of when commissions credi
 
 Art wars are now implemented! Declaring a war works with a new API endpoint POST /api/artgroup/war, which also creates an ending 5 days later, and puts each contender to a new data table, the active-war table. A completed commission within the 5 days time frame, scores the relating art group one point, which is accounted via a GET /api/artgroup/war endpoint.
 And if requested the server checks the war status, if the war is expired (after the 5 days mark), then the war gets settled. The server also runs a periodic 5 hours fallback check, if noone request the war status.
+
+## Fusing old seperate features to newer ones. - Territorial Art - 11_12_2026
+
+There is a rule in game design saying, if your game misses something, don´t add something new, moreso cut something old and work on the old features. Following this, I am restructuring the artscape and artgroup features - combining them. Before, you would add your geo locations when registering, making you be able to draw on the world map, where your home was. But now this is cut off and only art groups get random locations on the map, where they can call home and draw on it, expanding if they complete commissions or win art wars.
+
+I first off started with restructuring the backend, cutting of old logics I don´t need anymore like geocode and adding new APIS and expanding the data model. The strokes an artist draws are now also tied to the art group and art groups also store their home location.
