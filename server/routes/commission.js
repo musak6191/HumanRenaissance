@@ -11,8 +11,44 @@ const serializeCommission = (commission) => ({
   ...commission,
   artistIds: commission.artists?.map(({ artistId }) => artistId) || [],
   applicantIds: commission.applicants?.map(({ artistId }) => artistId) || [],
+  artGroupIds: commission.artGroups?.map(({ artGroupId }) => artGroupId) || [],
   declinedApplicantIds:
     commission.declinedApplicants?.map(({ artistId }) => artistId) || [],
+});
+const hasValidArtGroupIds = (artGroupIds) =>
+  artGroupIds === undefined ||
+  (Array.isArray(artGroupIds) &&
+    artGroupIds.length <= 2 &&
+    new Set(artGroupIds).size === artGroupIds.length &&
+    artGroupIds.every((artGroupId) => typeof artGroupId === "string" && Boolean(artGroupId.trim())));
+const getArtistOpenCommissionVisibilityWhere = (artGroupId) =>
+  artGroupId
+    ? {
+        OR: [
+          { artGroups: { none: {} } },
+          { artGroups: { some: { artGroupId } } },
+        ],
+      }
+    : { artGroups: { none: {} } };
+const getAvailableArtistCommissionWhere = (artistId, artGroupId) => ({
+  OR: [
+    {
+      started: false,
+      AND: [
+        {
+          OR: [
+            { fusionCommission: true },
+            { artists: { none: {} } },
+          ],
+        },
+        getArtistOpenCommissionVisibilityWhere(artGroupId),
+      ],
+    },
+    {
+      started: true,
+      artists: { some: { artistId } },
+    },
+  ],
 });
 
 async function addUnreadMessageStatus(commissions, participantId) {
@@ -284,22 +320,21 @@ router.post("/commission/:id/close", commissionerOnly, async (request, response)
 router.get(["/commission", "/commissions"], async (request, response) => {
   try {
     if (request.user.accountType === "artist") {
+      const membership = await prisma.artGroupArtist.findUnique({
+        where: { artistId: request.user.userId },
+        select: { artGroupId: true },
+      });
       const artistCommissions = await prisma.commission.findMany({
         where: {
           completedAt: null,
-          OR: [
-            {
-              started: false,
-              OR: [{ fusionCommission: true }, { artists: { none: {} } }],
-            },
-            {
-              started: true,
-              artists: { some: { artistId: request.user.userId } },
-            },
-          ],
+          ...getAvailableArtistCommissionWhere(
+            request.user.userId,
+            membership?.artGroupId,
+          ),
         },
         include: {
           artists: true,
+          artGroups: true,
           applicants: {
             where: { artistId: request.user.userId },
           },
@@ -333,6 +368,7 @@ router.get(["/commission", "/commissions"], async (request, response) => {
       },
       include: {
         artists: true,
+        artGroups: true,
         applicants: true,
         declinedApplicants: true,
       },
@@ -349,25 +385,74 @@ router.get(["/commission", "/commissions"], async (request, response) => {
   }
 });
 
+router.get("/commission/artgroup", artistOnly, async (request, response) => {
+  try {
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      select: { artGroupId: true },
+    });
+
+    if (!membership) {
+      response.json([]);
+      return;
+    }
+
+    const commissions = await prisma.commission.findMany({
+      where: {
+        completedAt: null,
+        artGroups: { some: { artGroupId: membership.artGroupId } },
+        ...getAvailableArtistCommissionWhere(
+          request.user.userId,
+          membership.artGroupId,
+        ),
+      },
+      include: {
+        artists: true,
+        artGroups: true,
+        applicants: {
+          where: { artistId: request.user.userId },
+        },
+        commissioner: {
+          select: {
+            surname: true,
+            familyName: true,
+            city: true,
+          },
+        },
+      },
+      orderBy: { enteredAt: "desc" },
+    });
+
+    response.json(
+      await addUnreadMessageStatus(
+        commissions.map(serializeCommission),
+        request.user.userId,
+      ),
+    );
+  } catch (error) {
+    console.error("Failed to load art-group commissions from the database.", error);
+    response.status(500).json({ message: "Failed to load art-group commissions." });
+  }
+});
+
 router.get("/commission/:id", async (request, response) => {
   try {
+    const membership =
+      request.user.accountType === "artist"
+        ? await prisma.artGroupArtist.findUnique({
+            where: { artistId: request.user.userId },
+            select: { artGroupId: true },
+          })
+        : null;
     const commission = await prisma.commission.findFirst({
       where: {
         id: request.params.id,
         completedAt: null,
         ...(request.user.accountType === "artist"
-          ? {
-              OR: [
-                {
-                  started: false,
-                  OR: [{ fusionCommission: true }, { artists: { none: {} } }],
-                },
-                {
-                  started: true,
-                  artists: { some: { artistId: request.user.userId } },
-                },
-              ],
-            }
+          ? getAvailableArtistCommissionWhere(
+              request.user.userId,
+              membership?.artGroupId,
+            )
           : {
               OR: [
                 { commissionerId: request.user.userId },
@@ -378,6 +463,7 @@ router.get("/commission/:id", async (request, response) => {
       },
       include: {
         artists: true,
+        artGroups: true,
         applicants:
           request.user.accountType === "artist"
             ? { where: { artistId: request.user.userId } }
@@ -407,11 +493,23 @@ router.get("/commission/:id", async (request, response) => {
 
 router.post("/commission/:id/apply", artistOnly, async (request, response) => {
   try {
+    const membership = await prisma.artGroupArtist.findUnique({
+      where: { artistId: request.user.userId },
+      select: { artGroupId: true },
+    });
     const commission = await prisma.commission.findFirst({
       where: {
         id: request.params.id,
         started: false,
-        OR: [{ fusionCommission: true }, { artists: { none: {} } }],
+        AND: [
+          {
+            OR: [
+              { fusionCommission: true },
+              { artists: { none: {} } },
+            ],
+          },
+          getArtistOpenCommissionVisibilityWhere(membership?.artGroupId),
+        ],
       },
     });
 
@@ -506,6 +604,7 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
     prompt,
     artistIds,
     applicantIds,
+    artGroupIds,
     fusionCommission,
     budget,
     timeline,
@@ -531,6 +630,7 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
   const commissionerId = request.user.userId;
   const requestedArtistIds = artistIds === undefined ? [] : artistIds;
   const requestedApplicantIds = applicantIds === undefined ? [] : applicantIds;
+  const requestedArtGroupIds = artGroupIds === undefined ? [] : artGroupIds;
 
   if (
     !Array.isArray(requestedArtistIds) ||
@@ -538,9 +638,12 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
     new Set(requestedArtistIds).size !== requestedArtistIds.length ||
     new Set(requestedApplicantIds).size !== requestedApplicantIds.length ||
     !requestedArtistIds.every((artistId) => typeof artistId === "string") ||
-    !requestedApplicantIds.every((artistId) => typeof artistId === "string")
+    !requestedApplicantIds.every((artistId) => typeof artistId === "string") ||
+    !hasValidArtGroupIds(requestedArtGroupIds)
   ) {
-    response.status(400).json({ message: "Artist and applicant IDs must be arrays of unique strings." });
+    response.status(400).json({
+      message: "Artist, applicant, and art group IDs must be arrays of unique strings; a commission can target at most two art groups.",
+    });
     return;
   }
 
@@ -552,7 +655,7 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
   const enteredAt = new Date();
 
   try {
-    const [commissioner, artists, applicants] = await Promise.all([
+    const [commissioner, artists, applicants, artGroups] = await Promise.all([
       prisma.commissioner.upsert({
         where: { id: commissionerId },
         update: {},
@@ -566,11 +669,19 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
         where: { id: { in: requestedApplicantIds } },
         select: { id: true },
       }),
+      prisma.artGroup.findMany({
+        where: { id: { in: requestedArtGroupIds } },
+        select: { id: true },
+      }),
     ]);
 
-    if (artists.length !== requestedArtistIds.length || applicants.length !== requestedApplicantIds.length) {
+    if (
+      artists.length !== requestedArtistIds.length ||
+      applicants.length !== requestedApplicantIds.length ||
+      artGroups.length !== requestedArtGroupIds.length
+    ) {
       response.status(400).json({
-        message: "The requested artists and applicants must be valid.",
+        message: "The requested artists, applicants, and art groups must be valid.",
       });
       return;
     }
@@ -596,9 +707,15 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
             artist: { connect: { id: artistId } },
           })),
         },
+        artGroups: {
+          create: requestedArtGroupIds.map((artGroupId) => ({
+            artGroup: { connect: { id: artGroupId } },
+          })),
+        },
       },
       include: {
         artists: true,
+        artGroups: true,
         applicants: true,
         declinedApplicants: true,
       },
@@ -612,9 +729,16 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
 });
 
 router.put("/commission/:id", commissionerOnly, async (request, response) => {
+  const { artGroupIds } = request.body;
   if (!hasValidCommissionUpdateDetails(request.body)) {
     response.status(400).json({
       message: "A valid prompt, commissionerId, artistIds, started, and fusionCommission are required.",
+    });
+    return;
+  }
+  if (!hasValidArtGroupIds(artGroupIds)) {
+    response.status(400).json({
+      message: "A commission can target at most two unique art groups.",
     });
     return;
   }
@@ -660,6 +784,18 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
       return;
     }
 
+    const artGroups =
+      artGroupIds === undefined
+        ? null
+        : await prisma.artGroup.findMany({
+            where: { id: { in: artGroupIds } },
+            select: { id: true },
+          });
+    if (artGroups && artGroups.length !== artGroupIds.length) {
+      response.status(400).json({ message: "The requested art groups must be valid." });
+      return;
+    }
+
     if (fusionCommission !== existingCommission.fusionCommission) {
       response.status(400).json({ message: "A commission's fusion setting cannot be changed after creation." });
       return;
@@ -701,9 +837,20 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
               artist: { connect: { id: artistId } },
             })),
           },
+          ...(artGroupIds === undefined
+            ? {}
+            : {
+                artGroups: {
+                  deleteMany: {},
+                  create: artGroupIds.map((artGroupId) => ({
+                    artGroup: { connect: { id: artGroupId } },
+                  })),
+                },
+              }),
         },
         include: {
           artists: true,
+          artGroups: true,
           applicants: true,
           declinedApplicants: true,
         },

@@ -82,6 +82,7 @@ model Commission {
   artists          CommissionArtist[]
   applicants       CommissionApplicant[]
   declinedApplicants CommissionDeclinedApplicant[]
+  artGroups        CommissionArtGroup[]
   completionCredits CommissionCompletionCredit[]
   chats            Chat[]
   tasks            CommissionTask[]
@@ -136,6 +137,17 @@ model CommissionDeclinedApplicant {
   @@map("commission_declined_applicants")
 }
 
+model CommissionArtGroup {
+  commissionId String     @map("commission_id")
+  artGroupId   String     @map("art_group_id")
+  commission   Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+  artGroup     ArtGroup   @relation(fields: [artGroupId], references: [id], onDelete: Cascade)
+
+  @@id([commissionId, artGroupId])
+  @@index([artGroupId, commissionId])
+  @@map("commission_art_groups")
+}
+
 model ArtGroup {
   id              String              @id
   ownerId         String?             @map("owner_id")
@@ -155,6 +167,7 @@ model ArtGroup {
   warsWon         ArtGroupWar[]       @relation("WarWinner")
   activeWars      ArtGroupActiveWar[]
   commissionCompletionCredits CommissionCompletionCredit[]
+  commissions     CommissionArtGroup[]
   artScapeStrokes ArtScapeStroke[]
 
   @@index([ownerId])

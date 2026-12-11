@@ -3,6 +3,7 @@
 The Express backend runs on port 3000 and stores commissions in memory. The available endpoints are:
 
 - `GET /api/commission` - return all commissions
+- `GET /api/commission/artgroup` - for artists, return active commissions assigned to their art group
 - `GET /api/commission/:id` - return one commission, or `404` when it does not exist
 - `POST /api/commission` - create a commission; `title` is required and missing titles return `400`
 - `PUT /api/commission/:id` - completely replace an existing commission, or return `404` when it does not exist
@@ -22,6 +23,8 @@ Commissioners are stored in memory and have the fields `surname`, `name`, `biogr
 
 Each commission contains a `commissionerId`, an `artistIds` array, a `started` boolean, a `fusionCommission` boolean, an `enteredAt` timestamp, and a nullable `startedAt` timestamp. A regular commission must reference exactly one artist; a fusion commission must reference at least two artists. All referenced artists and the commissioner must exist.
 
+Commission creation accepts an optional `artGroupIds` array with at most two existing art-group IDs. Commissions without target groups remain open to all artists; targeted commissions are visible and open for applications only to members of the selected groups. The artist application and commissioner accept/decline flow remains unchanged.
+
 Artists have the fields `surname`, `name`, `biography`, `email`, `passwordHash`, `city`, `zipCode`, `country`, and `portfolioPictures`. An artist can have at most four portfolio pictures. Artist creation and replacement return `400` for missing credentials, duplicate e-mail addresses, or more than four portfolio pictures.
 
 Registrations are stored in memory and own the user's `email` and `password`. Use `GET`, `POST`, `PUT /api/auth/registration/:id`, and `DELETE /api/auth/registration/:id` for registration management. Artist and commissioner profiles no longer contain authentication fields.
@@ -40,6 +43,7 @@ normalizes API arrays into join tables:
 
 - `commission_artists` stores accepted `artistIds`.
 - `commission_applicants` stores `applicantIds`.
+- `commission_art_groups` stores up to two target art groups per commission.
 - `art_group_artists` stores an art group's `artistIds`.
 - `artist_portfolio_pictures` and `art_group_interests` preserve array order.
 - `messages` stores the type-specific `content`, `picture`, or `speechMemo`

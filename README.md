@@ -202,3 +202,9 @@ I first off started with restructuring the backend, cutting of old logics I don�
 
 And there was a logic flaw, claiming art groups homes at water, which I don´t want. Artgroup´s should only populate on land, like in the real world. So I implemented a land-only geo map data set, on where the random home location will now set. Sampling if the home location is on water. And also the POST api for strokes will be declined if the stroke is on water. The database fallback is London, which is funny.
 But the land data is only approximate, which makes coastlines not quite precise, which is a flaw, I am willing to sacrifice, maybe fixxing it later on. Right now I first want to lay down the foundation of the app.
+
+## Art Conventions - A way of collaborating two art groups with one another - 11_12_2026
+
+Now I am working on a feature for collaborating two art groups with one another, so called Art Conventions. How this works is, the commissioner can choose two art groups in his commission creation. Those art groups will have a field for their art conventions, so they can look up, who they partnering with and what for. They can apply to it, and the applicants are getting screened and accepted/declined like usually.
+
+Right now I implemented the backend work for it, again expanding the data model, with a join table showing which commissions belong to which art group and corrected API instructions making artists being able to request the commissions related to their art group.

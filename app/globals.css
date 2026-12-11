@@ -532,7 +532,7 @@ body { margin: 0; }
 .gage-field > span { display: inline-block; line-height: 1; }
 .gage-field input { width: 130px; height: 29px; border: 0; border-bottom: 1px solid #777; border-radius: 0; padding: 0 3px; color: #4a4a4a; background: transparent; outline: none; font-size: 16px; }
 .gage-field input:focus { border-bottom-color: #ff8800; }
-.fusion-toggle { display: flex; align-items: flex-start; gap: 18px; width: 100%; margin-top: 52px; color: #4a4a4a; text-align: left; cursor: pointer; }
+.fusion-toggle { display: flex; align-items: flex-start; gap: 18px; width: 100%; margin-top: 30px; color: #4a4a4a; text-align: left; cursor: pointer; }
 .fusion-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .toggle-indicator { flex: 0 0 auto; width: 30px; height: 30px; border: 1px solid #999; border-radius: 50%; background: #fff; }
 .fusion-toggle input:checked + .toggle-indicator { border: 8px solid #f28a13; }
