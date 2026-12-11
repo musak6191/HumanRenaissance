@@ -360,8 +360,8 @@ body { margin: 0; }
 .manage-artgroup-territorial-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .manage-artgroup-territorial-heading h2 { margin: 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 27px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
 .manage-artgroup-territorial-heading p { margin: 5px 0 0; font-size: 14px; }
-.manage-artgroup-territorial-heading button { flex: 0 0 auto; border: 1px solid #ff8800; padding: 9px 16px; color: #fff; background: #ff8800; cursor: pointer; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 17px; }
-.manage-artgroup-territorial-heading button:hover, .manage-artgroup-territorial-heading button:focus-visible { color: #a95700; background: #fff; }
+.manage-artgroup-territorial-heading button { flex: 0 0 auto; padding: 9px 16px; color: #ff8800; background: transparent; cursor: pointer; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 17px; }
+.manage-artgroup-territorial-heading button:hover, .manage-artgroup-territorial-heading button:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .manage-artgroup-territorial-heading button:focus-visible { outline: 2px solid #a95700; outline-offset: 3px; }
 .manage-artgroup-territorial-map-wrap { position: relative; height: 190px; overflow: hidden; background: #e9f1f3; }
 .manage-artgroup-territorial-map { width: 100%; height: 100%; }

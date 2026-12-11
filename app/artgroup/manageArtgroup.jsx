@@ -413,10 +413,10 @@ export default function ManageArtgroup({
             <header className="manage-artgroup-territorial-heading">
               <div>
                 <h2 id="territorial-art-title">Territorial-Art</h2>
-                <p>Shared strokes in your art group's drawing space.</p>
+                <p>Paint over the whole world!</p>
               </div>
               <button type="button" onClick={onOpenArtscape}>
-                Open Artscape
+                Open the Artscape
               </button>
             </header>
             <ArtgroupTerritorialArt
