@@ -540,6 +540,16 @@ body { margin: 0; }
 .fusion-copy strong { font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
 .fusion-copy > span { font-size: 14px; line-height: 1.25; }
 .fusion-toggle input:focus-visible + .toggle-indicator { outline: 2px solid #ff8800; outline-offset: 3px; }
+.art-convention-toggle { margin-top: 24px; }
+.art-convention-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+.art-convention-group-column { min-width: 0; }
+.art-convention-group-column h2 { margin: 0 0 10px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 19px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
+.art-convention-group-list { display: flex; max-height: 220px; flex-direction: column; gap: 7px; overflow-y: auto; padding: 2px; }
+.art-convention-group-option { min-height: 38px; border: 1px solid #bbb; padding: 7px 10px; color: #4a4a4a; background: #fff; cursor: pointer; text-align: left; }
+.art-convention-group-option[aria-pressed="true"] { border-color: #f28a13; background: rgb(242 138 19 / 10%); }
+.art-convention-group-option:disabled { color: #999; cursor: not-allowed; opacity: .6; }
+.art-convention-group-option:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
+.art-convention-group-status { margin: 0; color: #666; font-size: 13px; }
 .next-button { display: block; width: 86px; height: 38px; margin: 94px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; }
 .next-button span { position: relative; display: block; width: 76px; height: 28px; color: #ff8800; transition: transform 160ms ease; }
 .next-button span::before { position: absolute; top: 12px; left: 10px; width: 57px; height: 4px; border-radius: 3px; background: currentColor; content: ""; }

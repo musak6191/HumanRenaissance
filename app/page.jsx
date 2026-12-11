@@ -54,6 +54,11 @@ function IncomingCallDialog({ call, onAccept, onDecline }) {
 export default function HomePage() {
   const router = useRouter();
   const [form, setForm] = useState(initialForm);
+  const [artConvention, setArtConvention] = useState(false);
+  const [selectedArtGroupIds, setSelectedArtGroupIds] = useState([null, null]);
+  const [artGroups, setArtGroups] = useState([]);
+  const [artGroupsLoading, setArtGroupsLoading] = useState(false);
+  const [artGroupsError, setArtGroupsError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -90,6 +95,42 @@ export default function HomePage() {
   }, [router]);
 
   useEffect(() => {
+    if (user?.accountType !== "commissioner") return undefined;
+    let active = true;
+
+    async function loadArtGroups() {
+      setArtGroupsLoading(true);
+      setArtGroupsError("");
+      try {
+        const response = await authFetch(`${apiBaseUrl}/api/artgroup`);
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load art groups.");
+        }
+        if (!Array.isArray(result)) {
+          throw new Error("The art group response was invalid.");
+        }
+        if (active) setArtGroups(result);
+      } catch (requestError) {
+        if (active) {
+          setArtGroupsError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load art groups.",
+          );
+        }
+      } finally {
+        if (active) setArtGroupsLoading(false);
+      }
+    }
+
+    loadArtGroups();
+    return () => {
+      active = false;
+    };
+  }, [user?.accountType]);
+
+  useEffect(() => {
     screenRef.current = screen;
   }, [screen]);
 
@@ -123,9 +164,27 @@ export default function HomePage() {
     setError("");
   }
 
+  function toggleArtConvention(event) {
+    setArtConvention(event.target.checked);
+    setError("");
+  }
+
+  function selectArtGroup(index, artGroupId) {
+    setSelectedArtGroupIds((current) =>
+      current.map((selectedId, selectedIndex) =>
+        selectedIndex === index ? artGroupId : selectedId,
+      ),
+    );
+    setError("");
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    if (artConvention && !selectedArtGroupIds[0]) {
+      setError("Select a first art group for the Art Convention.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -138,6 +197,9 @@ export default function HomePage() {
           prompt: form.prompt,
           budget: Number(form.gage),
           fusionCommission: form.fusion,
+          artGroupIds: artConvention
+            ? selectedArtGroupIds.filter(Boolean)
+            : [],
         }),
       });
 
@@ -148,6 +210,8 @@ export default function HomePage() {
       }
 
       setForm(initialForm);
+      setArtConvention(false);
+      setSelectedArtGroupIds([null, null]);
       setScreen("commissions");
     } catch (requestError) {
       setError(
@@ -428,6 +492,13 @@ export default function HomePage() {
       error={error}
       onFieldChange={updateField}
       onFusionToggle={toggleFusion}
+      artConvention={artConvention}
+      onArtConventionToggle={toggleArtConvention}
+      artGroups={artGroups}
+      artGroupsLoading={artGroupsLoading}
+      artGroupsError={artGroupsError}
+      selectedArtGroupIds={selectedArtGroupIds}
+      onSelectArtGroup={selectArtGroup}
       onSubmit={handleSubmit}
       navigation={navigation}
     />

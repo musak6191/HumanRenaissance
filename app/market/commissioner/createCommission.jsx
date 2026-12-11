@@ -6,6 +6,13 @@ export default function CreateCommission({
   error,
   onFieldChange,
   onFusionToggle,
+  artConvention,
+  onArtConventionToggle,
+  artGroups,
+  artGroupsLoading,
+  artGroupsError,
+  selectedArtGroupIds,
+  onSelectArtGroup,
   onSubmit,
   navigation,
 }) {
@@ -67,6 +74,69 @@ export default function CreateCommission({
             </span>
           </span>
         </label>
+
+        <label className="fusion-toggle art-convention-toggle">
+          <input
+            type="checkbox"
+            name="artConvention"
+            checked={artConvention}
+            onChange={onArtConventionToggle}
+          />
+          <span className="toggle-indicator" aria-hidden="true" />
+          <span className="fusion-copy">
+            <strong>Art Convention</strong>
+            <span>
+              Share this commission only with artists from up to two selected art groups.
+            </span>
+          </span>
+        </label>
+
+        {artConvention && (
+          <div className="art-convention-groups">
+            {[0, 1].map((groupIndex) => (
+              <section
+                className="art-convention-group-column"
+                key={groupIndex}
+                aria-labelledby={`art-convention-group-title-${groupIndex}`}
+              >
+                <h2 id={`art-convention-group-title-${groupIndex}`}>
+                  {groupIndex === 0 ? "First art group" : "Second art group (optional)"}
+                </h2>
+                {artGroupsLoading ? (
+                  <p className="art-convention-group-status">Loading art groups...</p>
+                ) : artGroupsError ? (
+                  <p className="art-convention-group-status" role="alert">
+                    {artGroupsError}
+                  </p>
+                ) : artGroups.length === 0 ? (
+                  <p className="art-convention-group-status">No art groups available.</p>
+                ) : (
+                  <div className="art-convention-group-list">
+                    {artGroups.map((artGroup) => {
+                      const selected = selectedArtGroupIds[groupIndex] === artGroup.id;
+                      const selectedInOtherColumn =
+                        selectedArtGroupIds[1 - groupIndex] === artGroup.id;
+                      return (
+                        <button
+                          className="art-convention-group-option"
+                          type="button"
+                          key={artGroup.id}
+                          aria-pressed={selected}
+                          disabled={selectedInOtherColumn}
+                          onClick={() =>
+                            onSelectArtGroup(groupIndex, selected ? null : artGroup.id)
+                          }
+                        >
+                          {artGroup.artStyle}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
+        )}
 
         <button
           className="next-button"
