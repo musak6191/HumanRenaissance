@@ -34,6 +34,8 @@ export default function ManageArtgroup({
   onBrowseArtgroups,
   onManageMembers,
   onOpenArtscape,
+  onSelectCommission,
+  artistId,
 }) {
   const [artGroup, setArtGroup] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,6 +48,10 @@ export default function ManageArtgroup({
   const [declaringWar, setDeclaringWar] = useState(false);
   const [choosingWar, setChoosingWar] = useState(false);
   const [warRefreshKey, setWarRefreshKey] = useState(0);
+  const [conventionCommissions, setConventionCommissions] = useState([]);
+  const [conventionCommissionsLoading, setConventionCommissionsLoading] = useState(true);
+  const [conventionCommissionsError, setConventionCommissionsError] = useState("");
+  const [conventionCommissionsRetryKey, setConventionCommissionsRetryKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -82,6 +88,49 @@ export default function ManageArtgroup({
       active = false;
     };
   }, [onBrowseArtgroups, retryKey]);
+
+  useEffect(() => {
+    if (!artGroup) return undefined;
+    let active = true;
+
+    async function loadConventionCommissions() {
+      setConventionCommissionsLoading(true);
+      setConventionCommissionsError("");
+      try {
+        const response = await authFetch(`${apiBaseUrl}/api/commission/artgroup`);
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load Art Convention commissions.");
+        }
+        if (!Array.isArray(result)) {
+          throw new Error("The Art Convention commission response was invalid.");
+        }
+        if (active) {
+          setConventionCommissions(
+            result.filter(
+              (commission) =>
+                !commission.started && !commission.applicantIds?.includes(artistId),
+            ),
+          );
+        }
+      } catch (requestError) {
+        if (active) {
+          setConventionCommissionsError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load Art Convention commissions.",
+          );
+        }
+      } finally {
+        if (active) setConventionCommissionsLoading(false);
+      }
+    }
+
+    loadConventionCommissions();
+    return () => {
+      active = false;
+    };
+  }, [artistId, artGroup?.id, conventionCommissionsRetryKey]);
 
   useEffect(() => {
     if (!artGroup) return undefined;
@@ -177,7 +226,6 @@ export default function ManageArtgroup({
       <header className="prompt-header" aria-label="Human Renaissance">
         H
       </header>
-      <h1 className="commissions-title">Artgroup</h1>
       {loading ? (
         <section className="manage-artgroup-status">
           <p>Loading your art group...</p>
@@ -205,8 +253,8 @@ export default function ManageArtgroup({
           </button>
         </section>
       ) : (
-        <div className="manage-artgroup-content">
-          <section className="manage-artgroup-header" aria-label="Your art group">
+        <>
+          <header className="manage-artgroup-header" aria-label="Your art group">
             {artGroup.logo ? (
               <img className="manage-artgroup-logo" src={artGroup.logo} alt="" />
             ) : (
@@ -216,7 +264,48 @@ export default function ManageArtgroup({
               <h1>{artGroup.artStyle}</h1>
               <p>{artGroup.interests.map(({ interest }) => interest).join(", ")}</p>
             </div>
-          </section>
+          </header>
+
+          <div className="manage-artgroup-content">
+            <section
+              className="manage-artgroup-commissions"
+              aria-labelledby="art-convention-commissions-title"
+            >
+              <h2 id="art-convention-commissions-title">Art Convention</h2>
+              {conventionCommissionsLoading ? (
+                <p className="manage-artgroup-commissions-status">Loading commissions...</p>
+              ) : conventionCommissionsError ? (
+                <div className="manage-artgroup-commissions-status" role="alert">
+                  <p>{conventionCommissionsError}</p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConventionCommissionsRetryKey((current) => current + 1)
+                    }
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : conventionCommissions.length === 0 ? (
+                <p className="manage-artgroup-commissions-status">
+                  No open commissions right now, come back later.
+                </p>
+              ) : (
+                <ul className="manage-artgroup-commission-list">
+                  {conventionCommissions.map((commission) => (
+                    <li key={commission.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommission(commission.id)}
+                      >
+                        <span>{commission.prompt}</span>
+                        <span>Gage: {commission.budget ?? "Not specified"}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
             <ArtgroupBoard artGroupId={artGroup.id} />
 
@@ -424,7 +513,8 @@ export default function ManageArtgroup({
               longitude={artGroup.homeLongitude}
             />
           </section>
-        </div>
+          </div>
+        </>
       )}
     </main>
   );

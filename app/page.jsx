@@ -67,6 +67,7 @@ export default function HomePage() {
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedArtgroupId, setSelectedArtgroupId] = useState(null);
   const [selectedCommissionIsActive, setSelectedCommissionIsActive] = useState(false);
+  const [artistCommissionBackScreen, setArtistCommissionBackScreen] = useState("artist-market");
   const [callReturnScreen, setCallReturnScreen] = useState("commissions");
   const [artistNotification, setArtistNotification] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
@@ -340,10 +341,17 @@ export default function HomePage() {
     if (screen === "artgroup-manage") {
       return (
         <ManageArtgroup
+          artistId={user.id}
           navigation={artistNavigation}
           onBrowseArtgroups={browseArtgroups}
           onManageMembers={() => setScreen("artgroup-members")}
           onOpenArtscape={() => setScreen("artscape")}
+          onSelectCommission={(commissionId) => {
+            setSelectedCommissionId(commissionId);
+            setSelectedCommissionIsActive(false);
+            setArtistCommissionBackScreen("artgroup-manage");
+            setScreen("artist-commission");
+          }}
         />
       );
     }
@@ -390,7 +398,7 @@ export default function HomePage() {
           commissionId={selectedCommissionId}
           artistId={user.id}
           isActive={selectedCommissionIsActive}
-          onBack={() => setScreen("artist-market")}
+          onBack={() => setScreen(artistCommissionBackScreen)}
           onApplicationSent={(message) => {
             setArtistNotification(message);
             setScreen("artist-market");
@@ -421,6 +429,7 @@ export default function HomePage() {
           setArtistNotification("");
           setSelectedCommissionId(commissionId);
           setSelectedCommissionIsActive(isActive);
+          setArtistCommissionBackScreen("artist-market");
           setScreen(isActive ? "running-commission" : "artist-commission");
         }}
       />
