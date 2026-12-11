@@ -143,8 +143,8 @@ model ArtGroup {
   visibility      String
   logo            String?
   artboard        String?
-  homeLatitude    Float               @default(0) @map("home_latitude")
-  homeLongitude   Float               @default(0) @map("home_longitude")
+  homeLatitude    Float               @default(51.5072) @map("home_latitude")
+  homeLongitude   Float               @default(-0.1276) @map("home_longitude")
   membersCanEditBoard Boolean         @default(false) @map("members_can_edit_board")
   owner           Registration?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   interests       ArtGroupInterest[]

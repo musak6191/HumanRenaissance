@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import prisma from "../prisma.js";
 import { broadcastArtScapeStroke } from "../socket.js";
+import { isLandPoint } from "../services/artscapeLand.js";
 
 const router = express.Router();
 const radiusMeters = 15000;
@@ -174,6 +175,10 @@ router.post("/artscape/strokes", async (request, response) => {
       });
       return;
     }
+    if (points.some((point) => !isLandPoint(point))) {
+      response.status(400).json({ message: "Every stroke point must be on land." });
+      return;
+    }
 
     const stroke = await prisma.artScapeStroke.create({
       data: {
@@ -192,7 +197,7 @@ router.post("/artscape/strokes", async (request, response) => {
     broadcastArtScapeStroke(result);
     response.status(201).json({ stroke: result });
   } catch (error) {
-    if (error.status) {
+    if (error?.status) {
       response.status(error.status).json({ message: error.message });
       return;
     }

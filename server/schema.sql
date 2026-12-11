@@ -84,8 +84,8 @@ CREATE TABLE IF NOT EXISTS art_groups (
   id TEXT PRIMARY KEY,
   art_style TEXT NOT NULL UNIQUE COLLATE NOCASE,
   visibility TEXT NOT NULL CHECK (visibility IN ('public', 'private', 'invitation')),
-  home_latitude REAL NOT NULL DEFAULT 0,
-  home_longitude REAL NOT NULL DEFAULT 0
+  home_latitude REAL NOT NULL DEFAULT 51.5072,
+  home_longitude REAL NOT NULL DEFAULT -0.1276
 );
 
 CREATE TABLE IF NOT EXISTS art_group_interests (

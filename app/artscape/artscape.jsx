@@ -438,7 +438,7 @@ export default function Artscape({ navigation }) {
         </h1>
         <p className="artscape-description">
           Explore your art group's drawing space and add your mark. Group members share every
-          stroke; draw mode shows the group's 15 km area.
+          stroke; draw mode shows the group's 15 km area. Stroke points must be on land.
         </p>
         <div className="artscape-toolbar">
           <button
