@@ -91,7 +91,7 @@ function isWithinRadius(center, point) {
   );
 }
 
-export default function Artscape({ navigation }) {
+export default function Artscape({ navigation, onBack }) {
   const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [drawMode, setDrawMode] = useState(false);
@@ -436,6 +436,11 @@ export default function Artscape({ navigation }) {
         <h1 className="artscape-title" id="artscape-title">
           Artscape
         </h1>
+        {onBack && (
+          <button className="artscape-back" type="button" onClick={onBack}>
+            Back to art group
+          </button>
+        )}
         <p className="artscape-description">
           Explore your art group's drawing space and add your mark. Group members share every
           stroke; draw mode shows the group's 15 km area. Stroke points must be on land.

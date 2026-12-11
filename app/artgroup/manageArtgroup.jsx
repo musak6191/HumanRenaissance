@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
 import ArtgroupBoard from "./ArtgroupBoard";
+import ArtgroupTerritorialArt from "./ArtgroupTerritorialArt";
 
 function getMemberName(artist) {
   return [artist.familyName, artist.surname].filter(Boolean).join(" ") || "Artist";
@@ -32,6 +33,7 @@ export default function ManageArtgroup({
   navigation,
   onBrowseArtgroups,
   onManageMembers,
+  onOpenArtscape,
 }) {
   const [artGroup, setArtGroup] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -402,6 +404,25 @@ export default function ManageArtgroup({
                 </button>
               </div>
             )}
+          </section>
+
+          <section
+            className="manage-artgroup-territorial"
+            aria-labelledby="territorial-art-title"
+          >
+            <header className="manage-artgroup-territorial-heading">
+              <div>
+                <h2 id="territorial-art-title">Territorial-Art</h2>
+                <p>Shared strokes in your art group's drawing space.</p>
+              </div>
+              <button type="button" onClick={onOpenArtscape}>
+                Open Artscape
+              </button>
+            </header>
+            <ArtgroupTerritorialArt
+              latitude={artGroup.homeLatitude}
+              longitude={artGroup.homeLongitude}
+            />
           </section>
         </div>
       )}

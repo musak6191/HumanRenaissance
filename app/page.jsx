@@ -232,10 +232,6 @@ export default function HomePage() {
             setMenuOpen(false);
             setScreen("artist-profile");
           }}
-          onArtScape={() => {
-            setMenuOpen(false);
-            setScreen("artscape");
-          }}
           onArtGroups={() => {
             setMenuOpen(false);
             setScreen("artgroup-manage");
@@ -256,7 +252,12 @@ export default function HomePage() {
     }
 
     if (screen === "artscape") {
-      return <Artscape navigation={artistNavigation} />;
+      return (
+        <Artscape
+          navigation={artistNavigation}
+          onBack={() => setScreen("artgroup-manage")}
+        />
+      );
     }
 
     if (screen === "artgroups") {
@@ -278,6 +279,7 @@ export default function HomePage() {
           navigation={artistNavigation}
           onBrowseArtgroups={browseArtgroups}
           onManageMembers={() => setScreen("artgroup-members")}
+          onOpenArtscape={() => setScreen("artscape")}
         />
       );
     }
@@ -359,10 +361,6 @@ export default function HomePage() {
         }}
       />
     );
-  }
-
-  if (screen === "artscape") {
-    return <Artscape navigation={navigation} />;
   }
 
   if (screen === "call") {
