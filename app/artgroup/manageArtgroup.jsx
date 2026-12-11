@@ -347,7 +347,7 @@ export default function ManageArtgroup({
                     Back to war results
                   </button>
                 )}
-                <h3>Choose an art group</h3>
+                <h4>Choose an art group</h4>
                 {!warStatus?.canDeclareWar && (
                   <p className="manage-artgroup-war-note">
                     Only your art group owner can declare war.
@@ -374,7 +374,13 @@ export default function ManageArtgroup({
                             </span>
                           )}
                           <strong>{opponent.artStyle}</strong>
-                          <span>{opponent.atWar ? "Already at war" : "Select group"}</span>
+                          <span>
+                            {opponent.atWar
+                              ? "Already at war"
+                              : `${opponent.memberCount} ${
+                                  opponent.memberCount === 1 ? "member" : "members"
+                                }`}
+                          </span>
                         </button>
                       </li>
                     ))}

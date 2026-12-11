@@ -271,6 +271,7 @@ router.get("/artgroup/war", artistOnly, async (request, response) => {
         select: {
           ...warGroupSelection,
           activeWars: { select: { warId: true } },
+          _count: { select: { artists: true } },
         },
       }),
     ]);
@@ -307,9 +308,10 @@ router.get("/artgroup/war", artistOnly, async (request, response) => {
       artGroupId: membership.artGroupId,
       canDeclareWar: membership.artGroup.ownerId === request.user.userId,
       war,
-      opponents: opponents.map(({ activeWars, ...opponent }) => ({
+      opponents: opponents.map(({ activeWars, _count, ...opponent }) => ({
         ...opponent,
         atWar: activeWars.length > 0,
+        memberCount: _count.artists,
       })),
     });
   } catch (error) {
