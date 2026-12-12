@@ -271,7 +271,7 @@ export default function ManageArtgroup({
               className="manage-artgroup-commissions"
               aria-labelledby="art-convention-commissions-title"
             >
-              <h2 id="art-convention-commissions-title">Art Convention</h2>
+              <h2 id="art-convention-commissions-title">Art Convention - Apply to these!</h2>
               {conventionCommissionsLoading ? (
                 <p className="manage-artgroup-commissions-status">Loading commissions...</p>
               ) : conventionCommissionsError ? (

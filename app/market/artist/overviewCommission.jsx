@@ -85,6 +85,7 @@ export default function OverviewCommissionArtist({
   const displayedCommissions = commissions.filter(
     (commission) =>
       !commission.started &&
+      (!Array.isArray(commission.artGroupIds) || commission.artGroupIds.length === 0) &&
       (!Array.isArray(commission.applicantIds) || commission.applicantIds.length === 0),
   );
   const appliedCommissions = commissions.filter(
