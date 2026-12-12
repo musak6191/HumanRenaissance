@@ -210,3 +210,9 @@ Now I am working on a feature for collaborating two art groups with one another,
 Right now I implemented the backend work for it, again expanding the data model, with a join table showing which commissions belong to which art group and corrected API instructions making artists being able to request the commissions related to their art group.
 
 12_12_2026 and now the frontend is finished also. I made sure Art Conventions are only applicable through the art group screens, so the user distincts commissions from one another. But the rest stayed the same, the same process like every other commission.
+
+## Retainers! - A way for for commissioners to get different variants of the same art style - 12_12_2026
+
+This feature makes it possible for commissioners to complete retainer contracts with whole art groups. How that works is, the commissioners make the retainers to art groups, in the art group one artists gets chosen via randomness and is offered to take on the retainer. If he accepts, then a commission is created with him and the commissioner and the rest goes on as usual, after the commission is finished, another is found again via randomness for the next commission. If he declined the initial offer, then it would immediatly find another artists to offer. This is good for commissioners, that have weekly posters/social media/etc. they post and they want different variants but similiar looks.
+
+Again I started off with the back-end, creating a new data model - the retainers. Retainers essentially are just the agreement between commissioners and art groups, they will call up an service, that will check if the user agreed and if so it´ll created a commission.

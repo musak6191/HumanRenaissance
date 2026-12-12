@@ -124,6 +124,51 @@ CREATE TABLE IF NOT EXISTS art_group_artists (
   FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS retainers (
+  id TEXT PRIMARY KEY,
+  commissioner_id TEXT NOT NULL,
+  art_group_id TEXT NOT NULL,
+  prompt TEXT NOT NULL CHECK (length(trim(prompt)) > 0),
+  budget NUMERIC NOT NULL CHECK (budget >= 0),
+  timeline TEXT,
+  cadence TEXT NOT NULL CHECK (cadence IN ('WEEKLY', 'MONTHLY')),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  next_cycle_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (commissioner_id) REFERENCES commissioners(id) ON DELETE CASCADE,
+  FOREIGN KEY (art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS retainer_cycles (
+  id TEXT PRIMARY KEY,
+  retainer_id TEXT NOT NULL,
+  commission_id TEXT UNIQUE,
+  cycle_number INTEGER NOT NULL,
+  starts_at TEXT NOT NULL,
+  ends_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'OFFERING'
+    CHECK (status IN ('OFFERING', 'ACTIVE', 'ROTATED', 'NO_ARTISTS')),
+  current_artist_id TEXT,
+  UNIQUE (retainer_id, cycle_number),
+  FOREIGN KEY (retainer_id) REFERENCES retainers(id) ON DELETE CASCADE,
+  FOREIGN KEY (commission_id) REFERENCES commissions(id) ON DELETE SET NULL,
+  FOREIGN KEY (current_artist_id) REFERENCES artists(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS retainer_cycle_offers (
+  id TEXT PRIMARY KEY,
+  cycle_id TEXT NOT NULL,
+  artist_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING'
+    CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED', 'EXPIRED')),
+  offered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  responded_at TEXT,
+  UNIQUE (cycle_id, artist_id),
+  FOREIGN KEY (cycle_id) REFERENCES retainer_cycles(id) ON DELETE CASCADE,
+  FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE
+);
+
 -- Credit is captured when a commission is closed, so later group membership
 -- changes cannot alter commission scores for an active or completed war.
 CREATE TABLE IF NOT EXISTS commission_completion_credits (
@@ -203,6 +248,24 @@ CREATE INDEX IF NOT EXISTS idx_commission_applicants_artist_id
 
 CREATE INDEX IF NOT EXISTS idx_commission_art_groups_art_group_id
   ON commission_art_groups (art_group_id, commission_id);
+
+CREATE INDEX IF NOT EXISTS idx_retainers_commissioner_id
+  ON retainers (commissioner_id);
+
+CREATE INDEX IF NOT EXISTS idx_retainers_art_group_active
+  ON retainers (art_group_id, active);
+
+CREATE INDEX IF NOT EXISTS idx_retainers_active_next_cycle
+  ON retainers (active, next_cycle_at);
+
+CREATE INDEX IF NOT EXISTS idx_retainer_cycles_retainer_status
+  ON retainer_cycles (retainer_id, status);
+
+CREATE INDEX IF NOT EXISTS idx_retainer_cycles_current_artist
+  ON retainer_cycles (current_artist_id);
+
+CREATE INDEX IF NOT EXISTS idx_retainer_cycle_offers_artist_status
+  ON retainer_cycle_offers (artist_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_commission_completion_credits_art_group_commission
   ON commission_completion_credits (art_group_id, commission_id);

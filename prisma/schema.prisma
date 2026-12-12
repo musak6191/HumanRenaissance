@@ -33,6 +33,8 @@ model Artist {
   artGroupMembership     ArtGroupArtist?
   artGroupJoinRequests   ArtGroupJoinRequest[]
   chats                  Chat[]
+  retainerCyclesCurrent RetainerCycle[]          @relation("RetainerCycleCurrentArtist")
+  retainerCycleOffers   RetainerCycleOffer[]
 
   @@map("artists")
 }
@@ -62,9 +64,67 @@ model Commissioner {
   zipCode     String?      @map("zip_code")
   country     String?
   commissions Commission[]
+  retainers   Retainer[]
   chats       Chat[]
 
   @@map("commissioners")
+}
+
+model Retainer {
+  id             String           @id
+  commissionerId String           @map("commissioner_id")
+  artGroupId     String           @map("art_group_id")
+  prompt         String
+  budget         Float
+  timeline       String?
+  cadence        String
+  active         Boolean          @default(true)
+  nextCycleAt    DateTime         @map("next_cycle_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  commissioner   Commissioner    @relation(fields: [commissionerId], references: [id], onDelete: Cascade)
+  artGroup       ArtGroup        @relation(fields: [artGroupId], references: [id], onDelete: Cascade)
+  cycles         RetainerCycle[]
+
+  @@index([commissionerId])
+  @@index([artGroupId, active])
+  @@index([active, nextCycleAt])
+  @@map("retainers")
+}
+
+model RetainerCycle {
+  id               String                @id
+  retainerId       String                @map("retainer_id")
+  commissionId     String?               @unique @map("commission_id")
+  cycleNumber      Int                   @map("cycle_number")
+  startsAt         DateTime              @map("starts_at")
+  endsAt           DateTime              @map("ends_at")
+  status           String                @default("OFFERING")
+  currentArtistId  String?               @map("current_artist_id")
+  retainer         Retainer              @relation(fields: [retainerId], references: [id], onDelete: Cascade)
+  commission       Commission?           @relation(fields: [commissionId], references: [id], onDelete: SetNull)
+  currentArtist    Artist?               @relation("RetainerCycleCurrentArtist", fields: [currentArtistId], references: [id], onDelete: SetNull)
+  offers           RetainerCycleOffer[]
+
+  @@unique([retainerId, cycleNumber])
+  @@index([retainerId, status])
+  @@index([currentArtistId])
+  @@map("retainer_cycles")
+}
+
+model RetainerCycleOffer {
+  id          String        @id
+  cycleId     String        @map("cycle_id")
+  artistId    String        @map("artist_id")
+  status      String        @default("PENDING")
+  offeredAt   DateTime      @default(now()) @map("offered_at")
+  respondedAt DateTime?     @map("responded_at")
+  cycle       RetainerCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  artist      Artist        @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@unique([cycleId, artistId])
+  @@index([artistId, status])
+  @@map("retainer_cycle_offers")
 }
 
 model Commission {
@@ -86,6 +146,7 @@ model Commission {
   completionCredits CommissionCompletionCredit[]
   chats            Chat[]
   tasks            CommissionTask[]
+  retainerCycle    RetainerCycle?
 
   @@index([commissionerId])
   @@map("commissions")
@@ -168,6 +229,7 @@ model ArtGroup {
   activeWars      ArtGroupActiveWar[]
   commissionCompletionCredits CommissionCompletionCredit[]
   commissions     CommissionArtGroup[]
+  retainers       Retainer[]
   artScapeStrokes ArtScapeStroke[]
 
   @@index([ownerId])
