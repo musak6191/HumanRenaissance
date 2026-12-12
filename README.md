@@ -208,3 +208,5 @@ But the land data is only approximate, which makes coastlines not quite precise,
 Now I am working on a feature for collaborating two art groups with one another, so called Art Conventions. How this works is, the commissioner can choose two art groups in his commission creation. Those art groups will have a field for their art conventions, so they can look up, who they partnering with and what for. They can apply to it, and the applicants are getting screened and accepted/declined like usually.
 
 Right now I implemented the backend work for it, again expanding the data model, with a join table showing which commissions belong to which art group and corrected API instructions making artists being able to request the commissions related to their art group.
+
+12_12_2026 and now the frontend is finished also. I made sure Art Conventions are only applicable through the art group screens, so the user distincts commissions from one another. But the rest stayed the same, the same process like every other commission.
