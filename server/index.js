@@ -10,15 +10,22 @@ import artGroupRouter, { settleExpiredWars } from "./routes/artgroup.js";
 import chatRouter from "./routes/chat.js";
 import commissionRouter from "./routes/commission.js";
 import commissionerRouter from "./routes/commissioner.js";
+import retainerRouter from "./routes/retainer.js";
 import authenticate from "./middleware/authenticate.js";
+import { processDueRetainerCycles } from "./services/commissionService.js";
 import { initializeChatSockets } from "./socket.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
 const artWarSettlementIntervalMs = 5 * 60 * 60 * 1000;
+const retainerCycleCheckIntervalMs = 5 * 60 * 60 * 1000;
 const settleExpiredArtWars = () =>
   settleExpiredWars().catch((error) =>
     console.error("Failed to settle expired Art-wars.", error),
+  );
+const processRetainerCycles = () =>
+  processDueRetainerCycles().catch((error) =>
+    console.error("Failed to process due retainer cycles.", error),
   );
 const artWarSettlementInterval = setInterval(
   settleExpiredArtWars,
@@ -26,6 +33,12 @@ const artWarSettlementInterval = setInterval(
 );
 artWarSettlementInterval.unref();
 settleExpiredArtWars();
+const retainerCycleCheckInterval = setInterval(
+  processRetainerCycles,
+  retainerCycleCheckIntervalMs,
+);
+retainerCycleCheckInterval.unref();
+processRetainerCycles();
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || "http://localhost:5173",
@@ -38,6 +51,7 @@ app.use(express.json());
 app.use("/api", authRouter);
 app.use("/api", authenticate);
 app.use("/api", commissionRouter);
+app.use("/api", retainerRouter);
 app.use("/api", commissionerRouter);
 app.use("/api", artistRouter);
 app.use("/api", artscapeRouter);

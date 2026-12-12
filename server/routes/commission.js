@@ -2,6 +2,7 @@ import express from "express";
 import { randomUUID } from "node:crypto";
 import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
+import { ensureCommissionChat } from "../services/commissionService.js";
 import { activeCommissionWhere } from "../services/chatService.js";
 
 const router = express.Router();
@@ -858,17 +859,11 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
 
       if (started) {
         const chatCreatedAt = new Date();
-        await transaction.chat.upsert({
-          where: { commissionId: commission.id },
-          create: {
-            id: randomUUID(),
-            artistId: artistIds[0],
-            commissionerId,
-            commissionId: commission.id,
-            createdAt: chatCreatedAt,
-            lastMessageAt: chatCreatedAt,
-          },
-          update: {},
+        await ensureCommissionChat(transaction, {
+          commissionId: commission.id,
+          artistId: artistIds[0],
+          commissionerId,
+          createdAt: chatCreatedAt,
         });
       }
 
