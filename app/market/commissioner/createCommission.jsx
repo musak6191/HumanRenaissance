@@ -8,6 +8,12 @@ export default function CreateCommission({
   onFusionToggle,
   artConvention,
   onArtConventionToggle,
+  retainer,
+  onRetainerToggle,
+  retainerCadence,
+  onRetainerCadenceChange,
+  selectedRetainerArtGroupId,
+  onSelectRetainerArtGroup,
   artGroups,
   artGroupsLoading,
   artGroupsError,
@@ -43,8 +49,11 @@ export default function CreateCommission({
           required
         />
 
-        <label className="gage-field" htmlFor="gage">
-          <span>Gage:</span>
+        <label
+          className={retainer ? "gage-field retainer-gage-field" : "gage-field"}
+          htmlFor="gage"
+        >
+          <span>{retainer ? "Gage per commission:" : "Gage:"}</span>
           <input
             id="gage"
             name="gage"
@@ -59,21 +68,23 @@ export default function CreateCommission({
           />
         </label>
 
-        <label className="fusion-toggle">
-          <input
-            type="checkbox"
-            name="fusion"
-            checked={form.fusion}
-            onChange={onFusionToggle}
-          />
-          <span className="toggle-indicator" aria-hidden="true" />
-          <span className="fusion-copy">
-            <strong>Fusion - commission</strong>
-            <span>
-              Fusioncommission lets you accept more than one applicant. The entered gage is split equally between them.
+        {!retainer && (
+          <label className="fusion-toggle">
+            <input
+              type="checkbox"
+              name="fusion"
+              checked={form.fusion}
+              onChange={onFusionToggle}
+            />
+            <span className="toggle-indicator" aria-hidden="true" />
+            <span className="fusion-copy">
+              <strong>Fusion - commission</strong>
+              <span>
+                Fusioncommission lets you accept more than one applicant. The entered gage is split equally between them.
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        )}
 
         <label className="fusion-toggle art-convention-toggle">
           <input
@@ -135,6 +146,74 @@ export default function CreateCommission({
                 )}
               </section>
             ))}
+          </div>
+        )}
+
+        <label className="fusion-toggle art-convention-toggle">
+          <input
+            type="checkbox"
+            name="retainer"
+            checked={retainer}
+            onChange={onRetainerToggle}
+          />
+          <span className="toggle-indicator" aria-hidden="true" />
+          <span className="fusion-copy">
+            <strong>Retainer</strong>
+            <span>
+              Set up recurring commissions for one art group. Each cycle has a new artist, commission, and chat.
+            </span>
+          </span>
+        </label>
+
+        {retainer && (
+          <div className="retainer-options">
+            <label className="retainer-cadence" htmlFor="retainer-cadence">
+              <span>New commission every</span>
+              <select
+                id="retainer-cadence"
+                name="retainerCadence"
+                value={retainerCadence}
+                onChange={onRetainerCadenceChange}
+              >
+                <option value="WEEKLY">Week</option>
+                <option value="MONTHLY">Month</option>
+              </select>
+            </label>
+
+            <section
+              className="retainer-group-column"
+              aria-labelledby="retainer-group-title"
+            >
+              <h2 id="retainer-group-title">Choose one art group</h2>
+              {artGroupsLoading ? (
+                <p className="art-convention-group-status">Loading art groups...</p>
+              ) : artGroupsError ? (
+                <p className="art-convention-group-status" role="alert">
+                  {artGroupsError}
+                </p>
+              ) : artGroups.length === 0 ? (
+                <p className="art-convention-group-status">No art groups available.</p>
+              ) : (
+                <div className="art-convention-group-list">
+                  {artGroups.map((artGroup) => {
+                    const selected = selectedRetainerArtGroupId === artGroup.id;
+                    return (
+                      <button
+                        className="art-convention-group-option"
+                        type="button"
+                        key={artGroup.id}
+                        aria-pressed={selected}
+                        onClick={() =>
+                          onSelectRetainerArtGroup(selected ? null : artGroup.id)
+                        }
+                      >
+                        {artGroup.artStyle}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
         )}
 

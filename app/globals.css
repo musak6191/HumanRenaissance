@@ -544,6 +544,7 @@ body { margin: 0; }
 .gage-field { display: inline-flex; align-items: end; gap: 7px; margin-top: 15px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; letter-spacing: var(--serif-letter-spacing); }
 .gage-field > span { display: inline-block; line-height: 1; }
 .gage-field input { width: 130px; height: 29px; border: 0; border-bottom: 1px solid #777; border-radius: 0; padding: 0 3px; color: #4a4a4a; background: transparent; outline: none; font-size: 16px; }
+.retainer-gage-field input { width: 100px; }
 .gage-field input:focus { border-bottom-color: #ff8800; }
 .fusion-toggle { display: flex; align-items: flex-start; gap: 18px; width: 100%; margin-top: 30px; color: #4a4a4a; text-align: left; cursor: pointer; }
 .fusion-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -555,6 +556,12 @@ body { margin: 0; }
 .fusion-toggle input:focus-visible + .toggle-indicator { outline: 2px solid #ff8800; outline-offset: 3px; }
 .art-convention-toggle { margin-top: 24px; }
 .art-convention-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+.retainer-options { display: grid; gap: 20px; margin-top: 22px; }
+.retainer-cadence { display: inline-flex; align-items: center; gap: 10px; width: fit-content; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; letter-spacing: var(--serif-letter-spacing); }
+.retainer-cadence select { min-height: 36px; border: 1px solid #bbb; padding: 5px 28px 5px 9px; color: #4a4a4a; background: #fff; font: inherit; }
+.retainer-cadence select:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
+.retainer-group-column { min-width: 0; }
+.retainer-group-column h2 { margin: 0 0 10px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 19px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
 .art-convention-group-column { min-width: 0; }
 .art-convention-group-column h2 { margin: 0 0 10px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 19px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
 .art-convention-group-list { display: flex; max-height: 220px; flex-direction: column; gap: 7px; overflow-y: auto; padding: 2px; }

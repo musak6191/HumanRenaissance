@@ -217,4 +217,10 @@ This feature makes it possible for commissioners to complete retainer contracts 
 
 Again I started off with the back-end, creating a new data model - the retainers. Retainers essentially are just the agreement between commissioners and art groups, they will call up an service, that will check if the user agreed and if so it´ll created a commission.
 
-The API and service worker is now in placing, checking every 5 hours, if a retainer is due, I don´t want it ressource-heavy for now and these can change after deployement. But the service worker does what it should, selecting a random artists, offering him the commission and starting it if so.
+The API and service worker is now in placing, checking every 5 hours, if a retainer is due. I set it to 5 hours, because I don´t want it ressource-heavy for now and these can change after deployement. But the service worker does what it should, selecting a random artists, offering him the commission and starting it if so.
+
+## Still developing retainers 18_12_2026
+
+Right now I am implementing the front-end side of it.
+
+I also saw, that the Territorial-Art still isn´t developed fully. It still needs the feature to gain more territorial.

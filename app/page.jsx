@@ -56,6 +56,9 @@ export default function HomePage() {
   const [form, setForm] = useState(initialForm);
   const [artConvention, setArtConvention] = useState(false);
   const [selectedArtGroupIds, setSelectedArtGroupIds] = useState([null, null]);
+  const [retainer, setRetainer] = useState(false);
+  const [retainerCadence, setRetainerCadence] = useState("WEEKLY");
+  const [selectedRetainerArtGroupId, setSelectedRetainerArtGroupId] = useState(null);
   const [artGroups, setArtGroups] = useState([]);
   const [artGroupsLoading, setArtGroupsLoading] = useState(false);
   const [artGroupsError, setArtGroupsError] = useState("");
@@ -166,7 +169,27 @@ export default function HomePage() {
   }
 
   function toggleArtConvention(event) {
-    setArtConvention(event.target.checked);
+    const checked = event.target.checked;
+    setArtConvention(checked);
+    if (checked) {
+      setRetainer(false);
+    }
+    setError("");
+  }
+
+  function toggleRetainer(event) {
+    const checked = event.target.checked;
+    setRetainer(checked);
+    if (checked) {
+      setArtConvention(false);
+      setSelectedArtGroupIds([null, null]);
+      setForm((current) => ({ ...current, fusion: false }));
+    }
+    setError("");
+  }
+
+  function updateRetainerCadence(event) {
+    setRetainerCadence(event.target.value);
     setError("");
   }
 
@@ -179,9 +202,18 @@ export default function HomePage() {
     setError("");
   }
 
+  function selectRetainerArtGroup(artGroupId) {
+    setSelectedRetainerArtGroupId(artGroupId);
+    setError("");
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    if (retainer && !selectedRetainerArtGroupId) {
+      setError("Select an art group for the Retainer.");
+      return;
+    }
     if (artConvention && !selectedArtGroupIds[0]) {
       setError("Select a first art group for the Art Convention.");
       return;
@@ -189,36 +221,54 @@ export default function HomePage() {
     setSubmitting(true);
 
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/commission`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await authFetch(
+        `${apiBaseUrl}/api/${retainer ? "retainers" : "commission"}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(
+            retainer
+              ? {
+                  prompt: form.prompt,
+                  budget: Number(form.gage),
+                  cadence: retainerCadence,
+                  artGroupId: selectedRetainerArtGroupId,
+                }
+              : {
+                  prompt: form.prompt,
+                  budget: Number(form.gage),
+                  fusionCommission: form.fusion,
+                  artGroupIds: artConvention
+                    ? selectedArtGroupIds.filter(Boolean)
+                    : [],
+                },
+          ),
         },
-        body: JSON.stringify({
-          prompt: form.prompt,
-          budget: Number(form.gage),
-          fusionCommission: form.fusion,
-          artGroupIds: artConvention
-            ? selectedArtGroupIds.filter(Boolean)
-            : [],
-        }),
-      });
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Unable to create the commission.");
+        throw new Error(
+          result.message ||
+            `Unable to create the ${retainer ? "retainer" : "commission"}.`,
+        );
       }
 
       setForm(initialForm);
       setArtConvention(false);
       setSelectedArtGroupIds([null, null]);
+      setRetainer(false);
+      setRetainerCadence("WEEKLY");
+      setSelectedRetainerArtGroupId(null);
       setScreen("commissions");
     } catch (requestError) {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "Unable to create the commission.",
+          : `Unable to create the ${retainer ? "retainer" : "commission"}.`,
       );
     } finally {
       setSubmitting(false);
@@ -503,6 +553,12 @@ export default function HomePage() {
       onFusionToggle={toggleFusion}
       artConvention={artConvention}
       onArtConventionToggle={toggleArtConvention}
+      retainer={retainer}
+      onRetainerToggle={toggleRetainer}
+      retainerCadence={retainerCadence}
+      onRetainerCadenceChange={updateRetainerCadence}
+      selectedRetainerArtGroupId={selectedRetainerArtGroupId}
+      onSelectRetainerArtGroup={selectRetainerArtGroup}
       artGroups={artGroups}
       artGroupsLoading={artGroupsLoading}
       artGroupsError={artGroupsError}
