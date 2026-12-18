@@ -133,11 +133,14 @@ CREATE TABLE IF NOT EXISTS retainers (
   timeline TEXT,
   cadence TEXT NOT NULL CHECK (cadence IN ('WEEKLY', 'MONTHLY')),
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  approved_at TEXT,
+  approved_by_id TEXT,
   next_cycle_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL,
   FOREIGN KEY (commissioner_id) REFERENCES commissioners(id) ON DELETE CASCADE,
-  FOREIGN KEY (art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE
+  FOREIGN KEY (art_group_id) REFERENCES art_groups(id) ON DELETE CASCADE,
+  FOREIGN KEY (approved_by_id) REFERENCES registrations(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS retainer_cycles (
@@ -257,6 +260,9 @@ CREATE INDEX IF NOT EXISTS idx_retainers_art_group_active
 
 CREATE INDEX IF NOT EXISTS idx_retainers_active_next_cycle
   ON retainers (active, next_cycle_at);
+
+CREATE INDEX IF NOT EXISTS idx_retainers_approved_by_id
+  ON retainers (approved_by_id);
 
 CREATE INDEX IF NOT EXISTS idx_retainer_cycles_retainer_status
   ON retainer_cycles (retainer_id, status);

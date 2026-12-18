@@ -217,12 +217,63 @@ export async function createRetainer(commissionerId, details) {
         nextCycleAt: firstCycleEndsAt,
       },
     });
-    const cycle = await createRetainerCycle(transaction, retainer, {
-      cycleNumber: 1,
-      startsAt: now,
-    });
+    return { ...retainer, cycles: [] };
+  });
+}
 
-    return { ...retainer, cycles: [cycle] };
+export async function approveRetainer(artGroupOwnerId, retainerId) {
+  return prisma.$transaction(async (transaction) => {
+    const retainer = await transaction.retainer.findFirst({
+      where: {
+        id: retainerId,
+        artGroup: { is: { ownerId: artGroupOwnerId } },
+      },
+      include: {
+        cycles: {
+          orderBy: { cycleNumber: "desc" },
+          take: 1,
+        },
+      },
+    });
+    if (!retainer) {
+      throw new CommissionServiceError(404, "Retainer not found.");
+    }
+    if (!retainer.active) {
+      throw new CommissionServiceError(409, "This retainer is inactive.");
+    }
+    if (retainer.approvedAt) {
+      throw new CommissionServiceError(409, "This retainer has already been approved.");
+    }
+
+    const approvedAt = new Date();
+    const updateResult = await transaction.retainer.updateMany({
+      where: {
+        id: retainer.id,
+        active: true,
+        approvedAt: null,
+      },
+      data: {
+        approvedAt,
+        approvedById: artGroupOwnerId,
+      },
+    });
+    if (updateResult.count !== 1) {
+      throw new CommissionServiceError(409, "This retainer has already been approved.");
+    }
+
+    let cycle = retainer.cycles[0] ?? null;
+    if (!cycle) {
+      cycle = await createRetainerCycle(transaction, retainer, {
+        cycleNumber: 1,
+        startsAt: approvedAt,
+      });
+    }
+
+    const approvedRetainer = await transaction.retainer.update({
+      where: { id: retainer.id },
+      data: { nextCycleAt: cycle.endsAt },
+    });
+    return { ...approvedRetainer, cycles: [cycle] };
   });
 }
 
@@ -266,6 +317,9 @@ export async function listArtGroupRetainers(artistId) {
     where: { artGroupId: membership.artGroupId, active: true },
     include: {
       artGroup: { select: { id: true, artStyle: true } },
+      commissioner: {
+        select: { id: true, surname: true, familyName: true, city: true },
+      },
       cycles: {
         ...retainerCycleInclude,
         take: 1,
@@ -280,6 +334,44 @@ export async function listArtGroupRetainers(artistId) {
       },
     },
     orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function listPendingRetainerOffers(artistId) {
+  const now = new Date();
+  return prisma.retainerCycleOffer.findMany({
+    where: {
+      artistId,
+      status: "PENDING",
+      cycle: {
+        is: {
+          status: "OFFERING",
+          currentArtistId: artistId,
+          endsAt: { gt: now },
+          retainer: {
+            is: {
+              active: true,
+              approvedAt: { not: null },
+            },
+          },
+        },
+      },
+    },
+    orderBy: { offeredAt: "asc" },
+    include: {
+      cycle: {
+        include: {
+          retainer: {
+            include: {
+              artGroup: { select: { id: true, artStyle: true } },
+              commissioner: {
+                select: { id: true, surname: true, familyName: true, city: true },
+              },
+            },
+          },
+        },
+      },
+    },
   });
 }
 
@@ -356,7 +448,9 @@ export async function respondToRetainerOffer(
     if (
       cycle.status !== "OFFERING" ||
       cycle.endsAt <= new Date() ||
-      cycle.currentArtistId !== artistId
+      cycle.currentArtistId !== artistId ||
+      !cycle.retainer.active ||
+      !cycle.retainer.approvedAt
     ) {
       throw new CommissionServiceError(409, "This offer is no longer available to you.");
     }
@@ -528,8 +622,13 @@ export async function processDueRetainerCycles(now = new Date()) {
     const dueRetainers = await prisma.retainer.findMany({
       where: {
         OR: [
-          { active: true, nextCycleAt: { lte: now } },
           {
+            active: true,
+            approvedAt: { not: null },
+            nextCycleAt: { lte: now },
+          },
+          {
+            approvedAt: { not: null },
             cycles: {
               some: {
                 endsAt: { lte: now },

@@ -52,6 +52,14 @@ export default function ManageArtgroup({
   const [conventionCommissionsLoading, setConventionCommissionsLoading] = useState(true);
   const [conventionCommissionsError, setConventionCommissionsError] = useState("");
   const [conventionCommissionsRetryKey, setConventionCommissionsRetryKey] = useState(0);
+  const [retainers, setRetainers] = useState([]);
+  const [retainersLoading, setRetainersLoading] = useState(true);
+  const [retainersError, setRetainersError] = useState("");
+  const [retainersRetryKey, setRetainersRetryKey] = useState(0);
+  const [selectedRetainer, setSelectedRetainer] = useState(null);
+  const [approvingRetainerId, setApprovingRetainerId] = useState(null);
+  const [retainerActionMessage, setRetainerActionMessage] = useState("");
+  const [retainerActionError, setRetainerActionError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -131,6 +139,42 @@ export default function ManageArtgroup({
       active = false;
     };
   }, [artistId, artGroup?.id, conventionCommissionsRetryKey]);
+
+  useEffect(() => {
+    if (!artGroup) return undefined;
+    let active = true;
+
+    async function loadRetainers() {
+      setRetainersLoading(true);
+      setRetainersError("");
+      try {
+        const response = await authFetch(`${apiBaseUrl}/api/retainers/artgroup`);
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load group retainers.");
+        }
+        if (!Array.isArray(result)) {
+          throw new Error("The retainer response was invalid.");
+        }
+        if (active) setRetainers(result);
+      } catch (requestError) {
+        if (active) {
+          setRetainersError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load group retainers.",
+          );
+        }
+      } finally {
+        if (active) setRetainersLoading(false);
+      }
+    }
+
+    loadRetainers();
+    return () => {
+      active = false;
+    };
+  }, [artGroup?.id, retainersRetryKey]);
 
   useEffect(() => {
     if (!artGroup) return undefined;
@@ -217,6 +261,35 @@ export default function ManageArtgroup({
       );
     } finally {
       setDeclaringWar(false);
+    }
+  }
+
+  async function approveGroupRetainer(retainerId) {
+    if (approvingRetainerId) return;
+
+    setApprovingRetainerId(retainerId);
+    setRetainerActionMessage("");
+    setRetainerActionError("");
+    try {
+      const response = await authFetch(
+        `${apiBaseUrl}/api/retainers/${retainerId}/approve`,
+        { method: "POST" },
+      );
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to approve the retainer.");
+      }
+
+      setRetainerActionMessage("Retainer approved. An artist has been selected.");
+      setRetainersRetryKey((current) => current + 1);
+    } catch (requestError) {
+      setRetainerActionError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to approve the retainer.",
+      );
+    } finally {
+      setApprovingRetainerId(null);
     }
   }
 
@@ -513,6 +586,123 @@ export default function ManageArtgroup({
               longitude={artGroup.homeLongitude}
             />
           </section>
+
+          <section
+            className="manage-artgroup-retainers"
+            aria-labelledby="manage-artgroup-retainers-title"
+          >
+            <header className="manage-artgroup-retainers-heading">
+              <h2 id="manage-artgroup-retainers-title">Retainers</h2>
+              <p>Recurring commissions for this art group.</p>
+            </header>
+            {retainerActionMessage && (
+              <p className="manage-artgroup-retainer-success" role="status">
+                {retainerActionMessage}
+              </p>
+            )}
+            {retainerActionError && (
+              <p className="manage-artgroup-retainer-error" role="alert">
+                {retainerActionError}
+              </p>
+            )}
+            {retainersLoading ? (
+              <p className="manage-artgroup-retainers-status">Loading retainers...</p>
+            ) : retainersError ? (
+              <div className="manage-artgroup-retainers-status" role="alert">
+                <p>{retainersError}</p>
+                <button
+                  type="button"
+                  onClick={() => setRetainersRetryKey((current) => current + 1)}
+                >
+                  Try again
+                </button>
+              </div>
+            ) : retainers.length === 0 ? (
+              <p className="manage-artgroup-retainers-status">
+                No retainers for this art group yet.
+              </p>
+            ) : (
+              <ul className="manage-artgroup-retainer-list">
+                {retainers.map((retainer) => (
+                  <li key={retainer.id}>
+                    <button
+                      className="manage-artgroup-retainer-details"
+                      type="button"
+                      onClick={() => setSelectedRetainer(retainer)}
+                    >
+                      <strong>{retainer.prompt}</strong>
+                      <span>
+                        Gage per commission: {retainer.budget} ·{" "}
+                        {retainer.cadence === "WEEKLY" ? "Weekly" : "Monthly"}
+                      </span>
+                      <span>
+                        {retainer.approvedAt
+                          ? "Approved"
+                          : "Waiting for art group owner approval"}
+                      </span>
+                    </button>
+                    {artGroup.ownerId === artistId && !retainer.approvedAt && (
+                      <button
+                        className="manage-artgroup-retainer-approve"
+                        type="button"
+                        disabled={approvingRetainerId !== null}
+                        onClick={() => approveGroupRetainer(retainer.id)}
+                      >
+                        {approvingRetainerId === retainer.id
+                          ? "Approving..."
+                          : "Approve retainer"}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {selectedRetainer && (
+            <div className="retainer-details-backdrop">
+              <section
+                className="retainer-details-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="retainer-details-title"
+              >
+                <button
+                  className="retainer-details-close"
+                  type="button"
+                  aria-label="Close retainer details"
+                  onClick={() => setSelectedRetainer(null)}
+                >
+                  ×
+                </button>
+                <p>Retainer details</p>
+                <h2 id="retainer-details-title">
+                  {selectedRetainer.artGroup.artStyle}
+                </h2>
+                <p className="retainer-details-prompt">{selectedRetainer.prompt}</p>
+                <p>
+                  Commissioner:{" "}
+                  {[
+                    selectedRetainer.commissioner.familyName,
+                    selectedRetainer.commissioner.surname,
+                  ]
+                    .filter(Boolean)
+                    .join(" ") || "Commissioner"}
+                </p>
+                {selectedRetainer.commissioner.city && (
+                  <p>{selectedRetainer.commissioner.city}</p>
+                )}
+                <p>Gage per commission: {selectedRetainer.budget}</p>
+                <p>
+                  New commission every{" "}
+                  {selectedRetainer.cadence === "WEEKLY" ? "week" : "month"}
+                </p>
+                {selectedRetainer.timeline && (
+                  <p>Timeline: {selectedRetainer.timeline}</p>
+                )}
+              </section>
+            </div>
+          )}
           </div>
         </>
       )}

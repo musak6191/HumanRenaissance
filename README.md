@@ -224,3 +224,5 @@ The API and service worker is now in placing, checking every 5 hours, if a retai
 Right now I am implementing the front-end side of it.
 
 I also saw, that the Territorial-Art still isn´t developed fully. It still needs the feature to gain more territorial.
+
+Now I almost completed the front end for it, implementing the artists side of things. Although this implementation needed one change to made, that is, when retainers are created they immediatly picked one artists in the target art group, but I thought it would be better for the owner to approve the retainer and let him start it.

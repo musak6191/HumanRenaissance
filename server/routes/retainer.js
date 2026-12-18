@@ -1,10 +1,12 @@
 import express from "express";
 import { requireAccountType } from "../middleware/accountType.js";
 import {
+  approveRetainer,
   CommissionServiceError,
   createRetainer,
   listArtGroupRetainers,
   listCommissionerRetainers,
+  listPendingRetainerOffers,
   respondToRetainerOffer,
   updateRetainer,
 } from "../services/commissionService.js";
@@ -42,12 +44,30 @@ router.get("/retainers/artgroup", artistOnly, async (request, response) => {
   }
 });
 
+router.get("/retainers/offers", artistOnly, async (request, response) => {
+  try {
+    response.json(await listPendingRetainerOffers(request.user.userId));
+  } catch (error) {
+    respondWithServiceError(response, error, "Failed to load retainer offers.");
+  }
+});
+
 router.post("/retainers", commissionerOnly, async (request, response) => {
   try {
     const retainer = await createRetainer(request.user.userId, request.body || {});
     response.status(201).json(retainer);
   } catch (error) {
     respondWithServiceError(response, error, "Failed to create retainer.");
+  }
+});
+
+router.post("/retainers/:id/approve", artistOnly, async (request, response) => {
+  try {
+    response.json(
+      await approveRetainer(request.user.userId, request.params.id),
+    );
+  } catch (error) {
+    respondWithServiceError(response, error, "Failed to approve retainer.");
   }
 });
 

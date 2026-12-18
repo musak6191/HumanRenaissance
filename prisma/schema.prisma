@@ -14,6 +14,7 @@ model Registration {
   ownedArtGroups ArtGroup[]
   priceOfferResponses PriceOfferResponse[]
   chatReads ChatRead[]
+  approvedRetainers Retainer[] @relation("RetainerApprover")
 
   @@map("registrations")
 }
@@ -79,16 +80,20 @@ model Retainer {
   timeline       String?
   cadence        String
   active         Boolean          @default(true)
+  approvedAt     DateTime?        @map("approved_at")
+  approvedById   String?          @map("approved_by_id")
   nextCycleAt    DateTime         @map("next_cycle_at")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
   commissioner   Commissioner    @relation(fields: [commissionerId], references: [id], onDelete: Cascade)
   artGroup       ArtGroup        @relation(fields: [artGroupId], references: [id], onDelete: Cascade)
+  approvedBy     Registration?   @relation("RetainerApprover", fields: [approvedById], references: [id], onDelete: SetNull)
   cycles         RetainerCycle[]
 
   @@index([commissionerId])
   @@index([artGroupId, active])
   @@index([active, nextCycleAt])
+  @@index([approvedById])
   @@map("retainers")
 }
 

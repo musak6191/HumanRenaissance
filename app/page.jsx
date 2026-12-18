@@ -51,6 +51,82 @@ function IncomingCallDialog({ call, onAccept, onDecline }) {
   );
 }
 
+function RetainerOfferDialog({
+  offer,
+  submitting,
+  error,
+  onDecision,
+}) {
+  const { cycle } = offer;
+  const { retainer } = cycle;
+  const commissionerName = [
+    retainer.commissioner.familyName,
+    retainer.commissioner.surname,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className="retainer-offer-backdrop">
+      <section
+        className="retainer-offer-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="retainer-offer-title"
+        aria-describedby="retainer-offer-prompt"
+      >
+        <p>Retainer commission offer</p>
+        <h2 id="retainer-offer-title">{retainer.artGroup.artStyle}</h2>
+        <p id="retainer-offer-prompt" className="retainer-offer-prompt">
+          {retainer.prompt}
+        </p>
+        <dl className="retainer-offer-details">
+          <div>
+            <dt>Commissioner</dt>
+            <dd>{commissionerName || "Commissioner"}</dd>
+          </div>
+          <div>
+            <dt>Gage per commission</dt>
+            <dd>{retainer.budget}</dd>
+          </div>
+          <div>
+            <dt>Cycle</dt>
+            <dd>
+              {retainer.cadence === "WEEKLY" ? "Weekly" : "Monthly"} · ends{" "}
+              {new Date(cycle.endsAt).toLocaleDateString()}
+            </dd>
+          </div>
+          {retainer.timeline && (
+            <div>
+              <dt>Timeline</dt>
+              <dd>{retainer.timeline}</dd>
+            </div>
+          )}
+        </dl>
+        {error && <p className="retainer-offer-error" role="alert">{error}</p>}
+        <div className="retainer-offer-actions">
+          <button
+            type="button"
+            className="retainer-offer-decline"
+            disabled={submitting}
+            onClick={() => onDecision("decline")}
+          >
+            Decline
+          </button>
+          <button
+            type="button"
+            className="retainer-offer-accept"
+            disabled={submitting}
+            onClick={() => onDecision("accept")}
+          >
+            {submitting ? "Sending..." : "Accept"}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const router = useRouter();
   const [form, setForm] = useState(initialForm);
@@ -75,6 +151,10 @@ export default function HomePage() {
   const [artistNotification, setArtistNotification] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
+  const [retainerOffer, setRetainerOffer] = useState(null);
+  const [retainerOfferRefreshKey, setRetainerOfferRefreshKey] = useState(0);
+  const [retainerOfferSubmitting, setRetainerOfferSubmitting] = useState(false);
+  const [retainerOfferError, setRetainerOfferError] = useState("");
   const [callMode, setCallMode] = useState("video");
   const [incomingCall, setIncomingCall] = useState(null);
   const screenRef = useRef(screen);
@@ -133,6 +213,56 @@ export default function HomePage() {
       active = false;
     };
   }, [user?.accountType]);
+
+  useEffect(() => {
+    if (user?.accountType !== "artist") return undefined;
+    let active = true;
+    let loadingOffers = false;
+
+    async function loadRetainerOffers() {
+      if (loadingOffers) return;
+      loadingOffers = true;
+      try {
+        const response = await authFetch(`${apiBaseUrl}/api/retainers/offers`);
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load retainer offers.");
+        }
+        if (!Array.isArray(result)) {
+          throw new Error("The retainer offer response was invalid.");
+        }
+        if (active) {
+          setRetainerOffer(result[0] || null);
+          setRetainerOfferError("");
+        }
+      } catch (requestError) {
+        if (active) {
+          console.error("Failed to load pending retainer offers.", requestError);
+          setRetainerOfferError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load retainer offers.",
+          );
+        }
+      } finally {
+        loadingOffers = false;
+      }
+    }
+
+    loadRetainerOffers();
+    const interval = setInterval(loadRetainerOffers, 30000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") loadRetainerOffers();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [user?.accountType, retainerOfferRefreshKey]);
 
   useEffect(() => {
     screenRef.current = screen;
@@ -305,11 +435,66 @@ export default function HomePage() {
     );
   }
 
+  async function respondToRetainerOffer(decision) {
+    if (!retainerOffer || retainerOfferSubmitting) return;
+
+    setRetainerOfferSubmitting(true);
+    setRetainerOfferError("");
+    try {
+      const { cycle } = retainerOffer;
+      const response = await authFetch(
+        `${apiBaseUrl}/api/retainers/${cycle.retainer.id}/cycles/${cycle.id}/${decision}`,
+        { method: "POST" },
+      );
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status === 409) {
+          setRetainerOffer(null);
+          setArtistNotification(result.message || "This retainer offer is no longer available.");
+          setRetainerOfferRefreshKey((current) => current + 1);
+          return;
+        }
+        throw new Error(result.message || "Unable to respond to retainer offer.");
+      }
+
+      setRetainerOffer(null);
+      if (decision === "accept") {
+        if (result.outcome !== "accepted" || !result.commission?.id) {
+          throw new Error("The accepted retainer did not return a commission.");
+        }
+        setSelectedCommissionId(result.commission.id);
+        setSelectedCommissionIsActive(true);
+        setArtistNotification("");
+        setScreen("running-commission");
+        return;
+      }
+
+      setRetainerOfferRefreshKey((current) => current + 1);
+    } catch (requestError) {
+      setRetainerOfferError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to respond to retainer offer.",
+      );
+    } finally {
+      setRetainerOfferSubmitting(false);
+    }
+  }
+
   const callInvitation = incomingCall ? (
     <IncomingCallDialog
       call={incomingCall}
       onAccept={acceptIncomingCall}
       onDecline={declineIncomingCall}
+    />
+  ) : null;
+
+  const retainerOfferInvitation = retainerOffer ? (
+    <RetainerOfferDialog
+      offer={retainerOffer}
+      submitting={retainerOfferSubmitting}
+      error={retainerOfferError}
+      onDecision={respondToRetainerOffer}
     />
   ) : null;
 
@@ -353,6 +538,18 @@ export default function HomePage() {
           }}
         />
         {callInvitation}
+        {retainerOfferInvitation}
+        {retainerOfferError && !retainerOffer && (
+          <div className="retainer-offer-load-error" role="alert">
+            <span>Unable to check for retainer offers: {retainerOfferError}</span>
+            <button
+              type="button"
+              onClick={() => setRetainerOfferRefreshKey((current) => current + 1)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
       </>
     );
 
