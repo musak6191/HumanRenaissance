@@ -301,7 +301,10 @@ const retainerCycleInclude = {
 export async function listCommissionerRetainers(commissionerId) {
   return prisma.retainer.findMany({
     where: { commissionerId },
-    include: { cycles: retainerCycleInclude },
+    include: {
+      artGroup: { select: { id: true, artStyle: true } },
+      cycles: retainerCycleInclude,
+    },
     orderBy: { createdAt: "desc" },
   });
 }
@@ -424,6 +427,55 @@ export async function updateRetainer(commissionerId, retainerId, changes) {
       where: { id: existing.id },
       data,
     });
+  });
+}
+
+export async function cancelRetainer(userId, retainerId) {
+  return prisma.$transaction(async (transaction) => {
+    const retainer = await transaction.retainer.findUnique({
+      where: { id: retainerId },
+      include: {
+        artGroup: { select: { ownerId: true } },
+        cycles: {
+          orderBy: { cycleNumber: "desc" },
+          take: 1,
+          select: { id: true, status: true },
+        },
+      },
+    });
+    if (!retainer) {
+      throw new CommissionServiceError(404, "Retainer not found.");
+    }
+    if (
+      retainer.commissionerId !== userId &&
+      retainer.artGroup.ownerId !== userId
+    ) {
+      throw new CommissionServiceError(403, "You cannot cancel this retainer.");
+    }
+    if (!retainer.active) return retainer;
+
+    await transaction.retainer.update({
+      where: { id: retainerId },
+      data: { active: false },
+    });
+
+    const currentCycle = retainer.cycles[0];
+    if (currentCycle && openCycleStatuses.includes(currentCycle.status)) {
+      const cancelledAt = new Date();
+      await transaction.retainerCycleOffer.updateMany({
+        where: { cycleId: currentCycle.id, status: "PENDING" },
+        data: { status: "EXPIRED", respondedAt: cancelledAt },
+      });
+      await transaction.retainerCycle.updateMany({
+        where: {
+          id: currentCycle.id,
+          status: { in: openCycleStatuses },
+        },
+        data: { status: "ROTATED" },
+      });
+    }
+
+    return { ...retainer, active: false };
   });
 }
 

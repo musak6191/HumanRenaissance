@@ -3,6 +3,7 @@ import { requireAccountType } from "../middleware/accountType.js";
 import {
   approveRetainer,
   CommissionServiceError,
+  cancelRetainer,
   createRetainer,
   listArtGroupRetainers,
   listCommissionerRetainers,
@@ -58,6 +59,21 @@ router.post("/retainers", commissionerOnly, async (request, response) => {
     response.status(201).json(retainer);
   } catch (error) {
     respondWithServiceError(response, error, "Failed to create retainer.");
+  }
+});
+
+router.post("/retainers/:id/cancel", async (request, response) => {
+  if (!["commissioner", "artist"].includes(request.user.accountType)) {
+    response.status(403).json({ message: "This account cannot access this resource." });
+    return;
+  }
+
+  try {
+    response.json(
+      await cancelRetainer(request.user.userId, request.params.id),
+    );
+  } catch (error) {
+    respondWithServiceError(response, error, "Failed to cancel retainer.");
   }
 });
 

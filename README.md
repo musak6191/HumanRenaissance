@@ -226,3 +226,5 @@ Right now I am implementing the front-end side of it.
 I also saw, that the Territorial-Art still isn´t developed fully. It still needs the feature to gain more territorial.
 
 Now I almost completed the front end for it, implementing the artists side of things. Although this implementation needed one change to made, that is, when retainers are created they immediatly picked one artists in the target art group, but I thought it would be better for the owner to approve the retainer and let him start it.
+
+I added a way for retainers and art group owners to cancel retainers. Canceling retainers will just close of the agreement, ongoing commissions coming from the retainer, will still be active until the commissioner also closes them off. Commissioners also have a field to manage their retainers now.

@@ -52,6 +52,20 @@ body { margin: 0; }
 .commission-item p { margin: 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.15;border-bottom: 1px solid rgb(74 74 74 / 12%); }
 .commission-item span { display: block; margin-top: 10px; font-size: 16px; letter-spacing: var(--sans-letter-spacing) }
 .commission-item .commission-unread-indicator { width: fit-content; margin-top: 8px; color: #ff8800; font-size: 14px; font-weight: 700; }
+.commissioner-current-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; width: min(980px, calc(100% - 40px)); margin: 0 auto 13px; }
+.commissioner-current-panels .commission-panel { width: 100%; margin: 0; }
+.retainer-list-item { min-height: 110px; padding-left: 22px; }
+.commissioner-retainer-dialog h3 { margin: 22px 0 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 20px; font-weight: 400; }
+.commissioner-retainer-offers { margin: 8px 0 0; padding-left: 22px; font-size: 14px; }
+.commissioner-retainer-offers li { margin-top: 4px; }
+.retainer-cancel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.retainer-cancel-actions button { border: 1px solid #d5d2ce; padding: 8px 12px; color: #4a4a4a; background: #fff; cursor: pointer; font: inherit; }
+.retainer-cancel-actions button:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
+.retainer-cancel-actions button:disabled { cursor: wait; opacity: .6; }
+.retainer-cancel-actions .retainer-cancel-button { border-color: #b42318; color: #b42318; }
+.retainer-cancel-actions .retainer-cancel-confirm-button { border-color: #b42318; color: #fff; background: #b42318; }
+.retainer-cancel-confirmation, .retainer-cancel-confirmation > p, .retainer-cancel-error { margin: 14px 0 0; font-size: 14px; line-height: 1.4; }
+.retainer-cancel-error { color: #b42318; }
 .new-commission-button { display: block; width: 48px; height: 48px; margin: 11px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; }
 .new-commission-button span { position: relative; display: block; width: 42px; height: 42px; margin: auto; color: #ff8800; transition: transform 160ms ease; }
 .new-commission-button span::before, .new-commission-button span::after { position: absolute; top: 19px; left: 3px; width: 36px; height: 4px; border-radius: 3px; background: currentColor; content: ""; }
@@ -533,6 +547,7 @@ body { margin: 0; }
 .artist-market-item span { margin-top: 3px; }
 @media (max-width: 700px) {
   .artist-market-secondary-panels { grid-template-columns: minmax(0, 1fr); }
+  .commissioner-current-panels { grid-template-columns: minmax(0, 1fr); }
 }
 .artist-commission-detail { min-height: 488px; padding: 28px 40px 45px; }
 .artist-commission-detail .commission-view-prompt { width: auto; margin: 0 0 20px; text-align: left; }

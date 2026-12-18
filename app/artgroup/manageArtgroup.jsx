@@ -58,6 +58,8 @@ export default function ManageArtgroup({
   const [retainersRetryKey, setRetainersRetryKey] = useState(0);
   const [selectedRetainer, setSelectedRetainer] = useState(null);
   const [approvingRetainerId, setApprovingRetainerId] = useState(null);
+  const [cancellingRetainerId, setCancellingRetainerId] = useState(null);
+  const [confirmRetainerCancellation, setConfirmRetainerCancellation] = useState(false);
   const [retainerActionMessage, setRetainerActionMessage] = useState("");
   const [retainerActionError, setRetainerActionError] = useState("");
 
@@ -290,6 +292,39 @@ export default function ManageArtgroup({
       );
     } finally {
       setApprovingRetainerId(null);
+    }
+  }
+
+  async function cancelGroupRetainer(retainerId) {
+    if (cancellingRetainerId) return;
+
+    setCancellingRetainerId(retainerId);
+    setRetainerActionMessage("");
+    setRetainerActionError("");
+    try {
+      const response = await authFetch(
+        `${apiBaseUrl}/api/retainers/${retainerId}/cancel`,
+        { method: "POST" },
+      );
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to cancel the retainer.");
+      }
+
+      setRetainerActionMessage(
+        "Retainer canceled. Its current commission will continue normally.",
+      );
+      setSelectedRetainer(null);
+      setConfirmRetainerCancellation(false);
+      setRetainersRetryKey((current) => current + 1);
+    } catch (requestError) {
+      setRetainerActionError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to cancel the retainer.",
+      );
+    } finally {
+      setCancellingRetainerId(null);
     }
   }
 
@@ -628,7 +663,10 @@ export default function ManageArtgroup({
                     <button
                       className="manage-artgroup-retainer-details"
                       type="button"
-                      onClick={() => setSelectedRetainer(retainer)}
+                      onClick={() => {
+                        setSelectedRetainer(retainer);
+                        setConfirmRetainerCancellation(false);
+                      }}
                     >
                       <strong>{retainer.prompt}</strong>
                       <span>
@@ -699,6 +737,52 @@ export default function ManageArtgroup({
                 </p>
                 {selectedRetainer.timeline && (
                   <p>Timeline: {selectedRetainer.timeline}</p>
+                )}
+                {artGroup.ownerId === artistId && (
+                  <>
+                    {retainerActionError && (
+                      <p className="retainer-cancel-error" role="alert">
+                        {retainerActionError}
+                      </p>
+                    )}
+                    {confirmRetainerCancellation ? (
+                      <>
+                        <p className="retainer-cancel-confirmation">
+                          The current commission will continue normally. No future cycles
+                          will be created.
+                        </p>
+                        <div className="retainer-cancel-actions">
+                          <button
+                            type="button"
+                            disabled={cancellingRetainerId === selectedRetainer.id}
+                            onClick={() => setConfirmRetainerCancellation(false)}
+                          >
+                            Keep retainer
+                          </button>
+                          <button
+                            className="retainer-cancel-confirm-button"
+                            type="button"
+                            disabled={cancellingRetainerId === selectedRetainer.id}
+                            onClick={() => cancelGroupRetainer(selectedRetainer.id)}
+                          >
+                            {cancellingRetainerId === selectedRetainer.id
+                              ? "Canceling..."
+                              : "Confirm cancellation"}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="retainer-cancel-actions">
+                        <button
+                          className="retainer-cancel-button"
+                          type="button"
+                          onClick={() => setConfirmRetainerCancellation(true)}
+                        >
+                          Cancel retainer
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
             </div>
