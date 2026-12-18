@@ -619,6 +619,7 @@ export default function ManageArtgroup({
             <ArtgroupTerritorialArt
               latitude={artGroup.homeLatitude}
               longitude={artGroup.homeLongitude}
+              radiusMeters={artGroup.radiusMeters}
             />
           </section>
 

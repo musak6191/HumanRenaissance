@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
-const radiusMeters = 15000;
 const majorCities = [
   ["Tokyo", 35.6762, 139.6503, true],
   ["Delhi", 28.6139, 77.209, true],
@@ -76,7 +75,7 @@ const majorCities = [
   ["Athens", 37.9838, 23.7275, false],
 ];
 
-function isWithinRadius(center, point) {
+function isWithinRadius(center, point, radiusMeters) {
   const radians = (degrees) => (degrees * Math.PI) / 180;
   const latitudeDifference = radians(point.lat - center.lat);
   const longitudeDifference = radians(point.lng - center.lng);
@@ -197,7 +196,7 @@ export default function Artscape({ navigation, onBack }) {
         drawAreaRef.current = leaflet.circle(
           [location.center.lat, location.center.lng],
           {
-            radius: radiusMeters,
+            radius: location.radiusMeters,
             color: "#111",
             fillColor: "#111",
             fillOpacity: 0.08,
@@ -346,8 +345,10 @@ export default function Artscape({ navigation, onBack }) {
             return;
           }
           const point = pointFromEvent(event);
-          if (!isWithinRadius(location.center, point)) {
-            setNotice("Drawing is available inside the orange 15 km circle.");
+          if (!isWithinRadius(location.center, point, location.radiusMeters)) {
+            setNotice(
+              `Drawing is available inside the orange ${(location.radiusMeters / 1000).toFixed(1)} km circle.`,
+            );
             return;
           }
           event.preventDefault();
@@ -368,8 +369,10 @@ export default function Artscape({ navigation, onBack }) {
         continueDrawing = (event) => {
           if (!isDrawing) return;
           const point = pointFromEvent(event);
-          if (!isWithinRadius(location.center, point)) {
-            setNotice("The stroke ended at the edge of your 15 km drawing area.");
+          if (!isWithinRadius(location.center, point, location.radiusMeters)) {
+            setNotice(
+              `The stroke ended at the edge of your ${(location.radiusMeters / 1000).toFixed(1)} km drawing area.`,
+            );
             finishDrawing();
             return;
           }
@@ -443,7 +446,7 @@ export default function Artscape({ navigation, onBack }) {
         )}
         <p className="artscape-description">
           Explore your art group's drawing space and add your mark. Group members share every
-          stroke; draw mode shows the group's 15 km area. Stroke points must be on land.
+          stroke; draw mode shows the group's territorial area. Stroke points must be on land.
         </p>
         <div className="artscape-toolbar">
           <button

@@ -3,27 +3,12 @@ import express from "express";
 import prisma from "../prisma.js";
 import { broadcastArtScapeStroke } from "../socket.js";
 import { isLandPoint } from "../services/artscapeLand.js";
+import {
+  distanceMeters,
+  getArtGroupTerritoryRadiusMeters,
+} from "../services/artscapeTerritory.js";
 
 const router = express.Router();
-const radiusMeters = 15000;
-const earthRadiusMeters = 6371000;
-
-function distanceMeters(first, second) {
-  const radians = (degrees) => (degrees * Math.PI) / 180;
-  const latitudeDifference = radians(second.lat - first.lat);
-  const longitudeDifference = radians(second.lng - first.lng);
-  const a =
-    Math.sin(latitudeDifference / 2) ** 2 +
-    Math.cos(radians(first.lat)) *
-      Math.cos(radians(second.lat)) *
-      Math.sin(longitudeDifference / 2) ** 2;
-  const boundedA = Math.min(1, Math.max(0, a));
-  return (
-    earthRadiusMeters *
-    2 *
-    Math.atan2(Math.sqrt(boundedA), Math.sqrt(1 - boundedA))
-  );
-}
 
 async function getArtGroup(user) {
   const membership = await prisma.artGroupArtist.findUnique({
@@ -53,7 +38,7 @@ async function getHomeArea(user) {
     artGroupId: artGroup.id,
     artStyle: artGroup.artStyle,
     center: { lat: artGroup.homeLatitude, lng: artGroup.homeLongitude },
-    radiusMeters,
+    radiusMeters: await getArtGroupTerritoryRadiusMeters(prisma, artGroup.id),
   };
 }
 
@@ -171,7 +156,7 @@ router.post("/artscape/strokes", async (request, response) => {
       points.some((point) => distanceMeters(homeArea.center, point) > homeArea.radiusMeters)
     ) {
       response.status(400).json({
-        message: "Strokes must stay within 15 km of your art group's home location.",
+        message: `Strokes must stay within ${(homeArea.radiusMeters / 1000).toFixed(1)} km of your art group's home location.`,
       });
       return;
     }

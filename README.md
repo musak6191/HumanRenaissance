@@ -228,3 +228,8 @@ I also saw, that the Territorial-Art still isn´t developed fully. It still need
 Now I almost completed the front end for it, implementing the artists side of things. Although this implementation needed one change to made, that is, when retainers are created they immediatly picked one artists in the target art group, but I thought it would be better for the owner to approve the retainer and let him start it.
 
 I added a way for retainers and art group owners to cancel retainers. Canceling retainers will just close of the agreement, ongoing commissions coming from the retainer, will still be active until the commissioner also closes them off. Commissioners also have a field to manage their retainers now.
+
+## Added territorial growth for Territorial-Art 18_12_2026
+
+For every completed commission of an artist, his art group keeps track of that with completion credits. And for every completion credit, the territory of the corresponding art group growths for 300m. So you got more and more space to draw!
+With the limitation of not entering the territory of others, so there is the cap. Art group territories are shaped like a circle, for simplicity purposes. And with an easy equation, taking the enemy art group home location and radius, we can calculate if you would expand into enemy territory. If so, then you cannot expand any further. This gives room to involve the art-war feature in later app-versions. Right now I will concentrate on other stuff.

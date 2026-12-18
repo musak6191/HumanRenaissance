@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
 
-export default function ArtgroupTerritorialArt({ latitude, longitude }) {
+export default function ArtgroupTerritorialArt({ latitude, longitude, radiusMeters }) {
   const mapContainerRef = useRef(null);
   const [error, setError] = useState("");
 
@@ -27,20 +27,26 @@ export default function ArtgroupTerritorialArt({ latitude, longitude }) {
 
         const leaflet = leafletModule.default;
         const center = [latitude, longitude];
-        const latitudeDelta = (15000 / 6371000) * (180 / Math.PI);
-        const longitudeDelta =
-          (Math.asin(
-            Math.sin((15000 / 6371000)) /
-              Math.cos((latitude * Math.PI) / 180),
-          ) *
+        const angularRadius = radiusMeters / 6371000;
+        const latitudeDelta = angularRadius * (180 / Math.PI);
+        const reachesPole =
+          angularRadius >= Math.PI / 2 - Math.abs((latitude * Math.PI) / 180);
+        const longitudeDelta = reachesPole
+          ? 180
+          : (Math.asin(
+              Math.min(
+                1,
+                Math.sin(angularRadius) / Math.cos((latitude * Math.PI) / 180),
+              ),
+            ) *
             180) /
-          Math.PI;
+            Math.PI;
         const normalizeLongitude = (value) => ((value + 180 + 360) % 360) - 180;
         const bounds = {
-          north: latitude + latitudeDelta,
-          south: latitude - latitudeDelta,
-          east: normalizeLongitude(longitude + longitudeDelta),
-          west: normalizeLongitude(longitude - longitudeDelta),
+          north: Math.min(90, latitude + latitudeDelta),
+          south: Math.max(-90, latitude - latitudeDelta),
+          east: reachesPole ? 180 : normalizeLongitude(longitude + longitudeDelta),
+          west: reachesPole ? -180 : normalizeLongitude(longitude - longitudeDelta),
         };
         const query = new URLSearchParams(
           Object.fromEntries(
@@ -104,8 +110,8 @@ export default function ArtgroupTerritorialArt({ latitude, longitude }) {
         });
         map.fitBounds(
           [
-            [bounds.south, longitude - longitudeDelta],
-            [bounds.north, longitude + longitudeDelta],
+            [bounds.south, reachesPole ? -180 : longitude - longitudeDelta],
+            [bounds.north, reachesPole ? 180 : longitude + longitudeDelta],
           ],
           {
             maxZoom: 8,
@@ -129,7 +135,7 @@ export default function ArtgroupTerritorialArt({ latitude, longitude }) {
       active = false;
       map?.remove();
     };
-  }, [latitude, longitude]);
+  }, [latitude, longitude, radiusMeters]);
 
   return (
     <div className="manage-artgroup-territorial-map-wrap">

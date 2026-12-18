@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
 import { getRandomLandLocation } from "../services/artscapeLand.js";
+import { getArtGroupTerritoryRadiusMeters } from "../services/artscapeTerritory.js";
 
 const router = express.Router();
 const artistOnly = requireAccountType("artist");
@@ -438,6 +439,10 @@ router.get("/artgroup/mine", artistOnly, async (request, response) => {
         _count: { select: { artists: true } },
       },
     });
+
+    if (artGroup) {
+      artGroup.radiusMeters = await getArtGroupTerritoryRadiusMeters(prisma, artGroup.id);
+    }
 
     response.json({ artGroup });
   } catch (error) {
