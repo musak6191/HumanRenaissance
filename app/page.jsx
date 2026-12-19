@@ -20,6 +20,7 @@ import AdministrateMembers from "./artgroup/administrateMemebers";
 import Artscape from "./artscape/artscape";
 import CommissionerNavigation from "./navigation";
 import { apiBaseUrl, authFetch } from "./lib/authFetch";
+import { requestPushNotifications } from "./lib/pushNotifications";
 
 const initialForm = {
   prompt: "",
@@ -162,15 +163,49 @@ export default function HomePage() {
   const browseArtgroups = useCallback(() => setScreen("artgroups"), []);
 
   useEffect(() => {
-    authFetch(`${apiBaseUrl}/api/auth/me`)
+    const notificationChatId = new URLSearchParams(window.location.search).get("chatId");
+    authFetch(`${apiBaseUrl}/api/auth/me`, { redirectOnUnauthorized: false })
       .then(async (response) => {
         if (!response.ok) {
-          router.replace("/login");
+          const next = notificationChatId
+            ? `/?chatId=${encodeURIComponent(notificationChatId)}`
+            : null;
+          router.replace(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
           return;
         }
         const result = await response.json();
         setUser(result.user);
-        if (result.user.accountType === "commissioner") {
+        if ("Notification" in window && Notification.permission === "granted") {
+          requestPushNotifications().catch((pushError) => {
+            console.error("Unable to sync chat notifications.", pushError);
+          });
+        }
+        if (notificationChatId) {
+          try {
+            const chatResponse = await authFetch(
+              `${apiBaseUrl}/api/chat/${encodeURIComponent(notificationChatId)}?take=1`,
+              { redirectOnUnauthorized: false },
+            );
+            const chatResult = await chatResponse.json();
+            if (!chatResponse.ok) {
+              if (chatResponse.status === 401) {
+                const next = `/?chatId=${encodeURIComponent(notificationChatId)}`;
+                router.replace(`/login?next=${encodeURIComponent(next)}`);
+                return;
+              }
+              throw new Error(chatResult.message || "Unable to open this chat.");
+            }
+            setSelectedChatId(notificationChatId);
+            setSelectedCommissionId(chatResult.commission.id);
+            setSelectedCommissionIsActive(true);
+            setScreen("running-commission");
+          } catch (chatError) {
+            console.error("Unable to open the chat from its notification.", chatError);
+            if (result.user.accountType === "commissioner") {
+              setScreen("commissions");
+            }
+          }
+        } else if (result.user.accountType === "commissioner") {
           setScreen("commissions");
         }
         setAuthChecked(true);

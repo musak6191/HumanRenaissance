@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import prisma from "../prisma.js";
+import { sendChatMessagePushNotifications } from "./webPushService.js";
 
 export class ChatServiceError extends Error {
   constructor(status, message) {
@@ -79,7 +80,7 @@ export async function createChatMessage(chatId, user, message) {
     throw new ChatServiceError(403, "Only artists and commissioners can send chat messages.");
   }
 
-  return prisma.$transaction(async (transaction) => {
+  const { createdMessage, recipientIds } = await prisma.$transaction(async (transaction) => {
     const chat = await transaction.chat.findFirst({
       where: activeChatWhere(chatId, user),
       select: {
@@ -137,8 +138,20 @@ export async function createChatMessage(chatId, user, message) {
       data: { lastMessageAt: sentAt },
     });
 
-    return createdMessage;
+    return {
+      createdMessage,
+      recipientIds: [
+        chat.commission.commissionerId,
+        ...chat.commission.artists.map(({ artistId }) => artistId),
+      ].filter((participantId) => participantId !== senderId),
+    };
   });
+
+  sendChatMessagePushNotifications(recipientIds, chatId, createdMessage).catch((error) => {
+    console.error("Failed to send chat message push notifications.", error);
+  });
+
+  return createdMessage;
 }
 
 export async function respondToPriceOffer(chatId, messageId, user, decision) {

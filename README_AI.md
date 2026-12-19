@@ -752,3 +752,5 @@ Completed with input: {
 - **A07 Authentication Failures:** Login errors are generic, but registration allows email enumeration and passwords have no strength requirements.
 
 Password reset email requires `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL` in `.env`. Reset links are single-use and expire after one hour.
+
+Chat push notifications use `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` from `.env`. The public/private keys must be a matching VAPID pair; generate one with `npx web-push generate-vapid-keys`. Push requires HTTPS outside localhost.

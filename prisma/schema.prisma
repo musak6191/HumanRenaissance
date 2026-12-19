@@ -16,6 +16,7 @@ model Registration {
   chatReads ChatRead[]
   approvedRetainers Retainer[] @relation("RetainerApprover")
   passwordResetTokens PasswordResetToken[]
+  pushSubscriptions PushSubscription[]
 
   @@map("registrations")
 }
@@ -29,6 +30,19 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model PushSubscription {
+  id        String       @id
+  endpoint  String       @unique
+  p256dh    String
+  auth      String
+  userId    String       @map("user_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  user      Registration @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 model Artist {

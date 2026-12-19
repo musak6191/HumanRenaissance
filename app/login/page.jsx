@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { requestPushNotifications } from "../lib/pushNotifications";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +31,20 @@ export default function LoginPage() {
         throw new Error(result.message || "Unable to log in.");
       }
 
-      router.replace("/");
+      try {
+        await requestPushNotifications();
+      } catch (pushError) {
+        console.error("Unable to enable chat notifications.", pushError);
+      }
+      const next = new URLSearchParams(window.location.search).get("next");
+      let destination = "/";
+      if (next?.startsWith("/")) {
+        const parsedNext = new URL(next, window.location.origin);
+        if (parsedNext.origin === window.location.origin) {
+          destination = `${parsedNext.pathname}${parsedNext.search}${parsedNext.hash}`;
+        }
+      }
+      router.replace(destination);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to log in.");
     } finally {
