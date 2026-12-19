@@ -241,4 +241,4 @@ I added a email supported password reset function via Resend. I copied the varia
 
 I also checked the mobile compatibility and it works fine :thumpsup:
 
-Now I implemented web-push for messages.
+Now I implemented web-push for messages and calls.

@@ -9,6 +9,7 @@ import {
   respondToPriceOffer,
   chatOverviewInclude,
 } from "./services/chatService.js";
+import { sendIncomingCallPushNotifications } from "./services/webPushService.js";
 
 let socketServer;
 const activeCalls = new Set();
@@ -278,8 +279,10 @@ export function initializeChatSockets(httpServer) {
           const caller = participants.find(({ id }) => id === socket.data.user.userId);
           const callerName =
             [caller?.familyName, caller?.surname].filter(Boolean).join(" ") || "A participant";
-          for (const participantId of new Set(participants.map(({ id }) => id))) {
-            if (participantId === socket.data.user.userId) continue;
+          const recipientIds = [
+            ...new Set(participants.map(({ id }) => id)),
+          ].filter((participantId) => participantId !== socket.data.user.userId);
+          for (const participantId of recipientIds) {
             socketServer.to(getOverviewRoomName(participantId)).emit("call:incoming", {
               chatId,
               mode,
@@ -287,6 +290,14 @@ export function initializeChatSockets(httpServer) {
               callerName,
             });
           }
+          sendIncomingCallPushNotifications(
+            recipientIds,
+            chatId,
+            mode,
+            callerName,
+          ).catch((error) => {
+            console.error("Failed to send incoming call push notifications.", error);
+          });
         }
 
         acknowledge(callback, { ok: true });

@@ -56,6 +56,29 @@ async function deliverPush(subscription, payload) {
 }
 
 export async function sendChatMessagePushNotifications(recipientIds, chatId, message) {
+  await sendPushNotifications(
+    recipientIds,
+    chatId,
+    "New chat message",
+    getMessageBody(message),
+  );
+}
+
+export async function sendIncomingCallPushNotifications(
+  recipientIds,
+  chatId,
+  mode,
+  callerName,
+) {
+  await sendPushNotifications(
+    recipientIds,
+    chatId,
+    mode === "video" ? "Incoming video call" : "Incoming voice call",
+    `${callerName} is calling you.`,
+  );
+}
+
+async function sendPushNotifications(recipientIds, chatId, title, body) {
   const userIds = [...new Set(recipientIds)];
   if (userIds.length === 0) return;
 
@@ -67,8 +90,8 @@ export async function sendChatMessagePushNotifications(recipientIds, chatId, mes
 
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
   const notification = JSON.stringify({
-    title: "New chat message",
-    body: getMessageBody(message),
+    title,
+    body,
     url: new URL(`/?chatId=${encodeURIComponent(chatId)}`, frontendUrl).toString(),
   });
 
