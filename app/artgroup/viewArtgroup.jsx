@@ -162,20 +162,18 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack, onJoined 
               <span className="artgroup-detail-avatar" aria-hidden="true" />
             )}
             <div className="artgroup-detail-heading">
-              <div className="artgroup-detail-title-row">
-                <h1>{artGroup.artStyle}</h1>
-                <button
-                  className="artgroup-join-button"
-                  type="button"
-                  onClick={joinArtgroup}
-                  disabled={!canJoin || joining}
-                >
-                  {joinButtonLabel}
-                </button>
-              </div>
+              <h1>{artGroup.artStyle}</h1>
               <p>
                 {memberCount} {memberCount === 1 ? "member" : "members"}
               </p>
+              <button
+                className="artgroup-join-button"
+                type="button"
+                onClick={joinArtgroup}
+                disabled={!canJoin || joining}
+              >
+                {joinButtonLabel}
+              </button>
             </div>
           </header>
 
