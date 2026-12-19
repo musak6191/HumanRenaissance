@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiBaseUrl, authFetch } from "../lib/authFetch";
 import ProfileLocationFields from "./ProfileLocationFields";
@@ -196,7 +197,7 @@ export default function ProfileArtist({ artistId, navigation }) {
 
           {error && <p className="prompt-status" role="alert">{error}</p>}
           <div className="profile-actions">
-            <button type="button" className="change-password-button">Change password</button>
+            <Link href="/forgot-password" className="change-password-button">Reset password</Link>
             <button
               type="submit"
               className="edit-profile-button"

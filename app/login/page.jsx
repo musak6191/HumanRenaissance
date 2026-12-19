@@ -93,6 +93,14 @@ export default function LoginPage() {
           />
           </label>
         </div>
+        <p className="mt-4 text-center font-serif text-[16px]">
+          <Link
+            href="/forgot-password"
+            className="text-[#4a4a4a] underline decoration-[#ff8800] decoration-2 underline-offset-2"
+          >
+            Forgot your password?
+          </Link>
+        </p>
         {error && <p className="mt-5 text-center text-[#b42318]" role="alert">{error}</p>}
         <button
           type="submit"

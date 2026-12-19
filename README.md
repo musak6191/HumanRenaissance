@@ -234,3 +234,11 @@ I added a way for retainers and art group owners to cancel retainers. Canceling 
 For every completed commission of an artist, his art group keeps track of that with completion credits. And for every completion credit, the territory of the corresponding art group growths for 300m. So you got more and more space to draw!
 With the limitation of not entering the territory of others, so there is the cap. Art group territories are shaped like a circle, for simplicity purposes. And with an easy equation, taking the enemy art group home location and radius, we can calculate if you would expand into enemy territory. If so, then you cannot expand any further. This gives room to involve the art-war feature in later app-versions. Right now I will concentrate on other stuff.
 The Agent also wrote an Test.js for the territorial equation.
+
+## Added Password Reset function 19_12_2026
+
+I added a email supported password reset function via Resend. I copied the variables in my env and env.example but this step can be fully completed after deployment, hence I have to enter my values in the runtime variables at the host site, for my resend email to be verified.
+
+I also checked the mobile compatibility and it works fine :thumpsup:
+
+Next up, is web pushes for messages and calls.

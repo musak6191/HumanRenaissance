@@ -751,4 +751,4 @@ Completed with input: {
 - **A03 Injection:** Prisma usage and React rendering are covered. Add stronger input type, length, and URL validation.
 - **A07 Authentication Failures:** Login errors are generic, but registration allows email enumeration and passwords have no strength requirements.
 
-What follow-up should I take?
+Password reset email requires `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL` in `.env`. Reset links are single-use and expire after one hour.
