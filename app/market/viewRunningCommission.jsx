@@ -240,9 +240,8 @@ export default function ViewRunningCommission({
               <span aria-hidden="true">‹</span> Market
             </button>
             <p className="running-commission-eyebrow">Commission dashboard</p>
-            <h1>{commission.prompt}</h1>
+            <h1>"{commission.prompt}"</h1>
             <div className="running-commission-facts">
-              <span><strong>Gage</strong>{formatBudget(commission.budget)}</span>
               <span><strong>Started</strong>{formatDate(commission.startedAt)}</span>
               <span className="running-commission-status-label">In progress</span>
             </div>
@@ -304,7 +303,7 @@ export default function ViewRunningCommission({
                     placeholder="Add a task..."
                     maxLength={160}
                   />
-                  <button type="submit" disabled={!todoInput.trim() || todoSaving}>Add</button>
+                  <button type="submit" disabled={!todoInput.trim() || todoSaving}>+</button>
                 </form>
                 {todoError && <p className="running-todo-error" role="alert">{todoError}</p>}
                 {todos.length > 0 ? (

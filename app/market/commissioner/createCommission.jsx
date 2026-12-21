@@ -34,7 +34,7 @@ export default function CreateCommission({
           <h1>
             Write your <em>prompt.</em>
           </h1>
-          <p>Please be as specific as you can</p>
+          <p>This is what the freelancer will use to create your artwork.</p>
         </div>
 
         <label className="sr-only" htmlFor="prompt">
@@ -67,6 +67,9 @@ export default function CreateCommission({
             aria-label="Gage"
           />
         </label>
+
+        <h2 className="prompt-options-title"><em>Specifiy</em> your prompt</h2>
+        <p>Here you can add more details to your prompt.</p>
 
         {!retainer && (
           <label className="fusion-toggle">

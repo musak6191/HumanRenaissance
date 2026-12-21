@@ -609,9 +609,7 @@ export default function Chat({
           {actionError && !offerOpen && (
             <p className="chat-history-status" role="alert">{actionError}</p>
           )}
-          {!hasMoreMessages && (
-            <p className="chat-commission-prompt">{commission.prompt}</p>
-          )}
+          {!hasMoreMessages}
           <div className="chat-message-list" aria-live="polite">
             {messages.map((message) => (
               <Fragment key={message.id}>
@@ -639,6 +637,14 @@ export default function Chat({
           <p className="chat-action-error" role="status">{socketError}</p>
         )}
         <form className="chat-composer" onSubmit={submitMessage}>
+          <label className="sr-only" htmlFor="chat-message-input">Write a message</label>
+          <input
+            id="chat-message-input"
+            value={messageText}
+            onChange={(event) => setMessageText(event.target.value)}
+            placeholder="Write message..."
+            autoComplete="off"
+          />
           <button
             className="chat-media-button"
             type="button"
@@ -654,14 +660,6 @@ export default function Chat({
             accept="image/*"
             aria-label="Attach an image"
             onChange={handleMediaSelect}
-          />
-          <label className="sr-only" htmlFor="chat-message-input">Write a message</label>
-          <input
-            id="chat-message-input"
-            value={messageText}
-            onChange={(event) => setMessageText(event.target.value)}
-            placeholder="Write message..."
-            autoComplete="off"
           />
           <button
             className="chat-send-button"
