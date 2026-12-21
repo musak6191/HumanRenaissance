@@ -30,6 +30,7 @@ export default function CreateCommission({
       </header>
 
       <form className="prompt-form" onSubmit={onSubmit}>
+        <section className="commission-form-section commission-prompt-section">
         <div className="prompt-introduction">
           <h1>
             Write your <em>prompt.</em>
@@ -48,7 +49,9 @@ export default function CreateCommission({
           placeholder={'“I want a Studio Ghibli themed poster!”'}
           required
         />
+        </section>
 
+        <section className="commission-form-section commission-gage-section">
         <label
           className={retainer ? "gage-field retainer-gage-field" : "gage-field"}
           htmlFor="gage"
@@ -67,10 +70,20 @@ export default function CreateCommission({
             aria-label="Gage"
           />
         </label>
+        <p className="gage-field-description">
+            {retainer
+              ? "This is the amount you pay for each commission in the retainer cycle."
+              : "This is the amount you pay for this commission."}
+          </p>
+        </section>
 
+        <div className="commission-form-divider" aria-hidden="true" />
+
+        <section className="commission-form-section commission-options-section">
+        <div className="prompt-options">
         <h2 className="prompt-options-title"><em>Specifiy</em> your prompt</h2>
         <p>Here you can add more details to your prompt.</p>
-
+        </div>
         {!retainer && (
           <label className="fusion-toggle">
             <input
@@ -219,6 +232,7 @@ export default function CreateCommission({
             </section>
           </div>
         )}
+        </section>
 
         <button
           className="next-button"

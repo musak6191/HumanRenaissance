@@ -21,7 +21,8 @@ body { margin: 0; }
 .auth-form a { color: #ff8800; }
 .auth-error { color: #b42318; }
 .prompt-page button, .prompt-page input, .prompt-page textarea { font: inherit; }
-.prompt-page { --serif-letter-spacing: -.05em; --sans-letter-spacing: -.02em; min-height: 100vh; background-color: #fff; background-image: radial-gradient(rgb(74 74 74 / 15%) .65px, transparent .65px), radial-gradient(rgb(255 255 255 / 70%) .7px, transparent .7px); background-position: 0 0, 3px 4px; background-size: 7px 7px, 11px 11px; color: #4a4a4a; font-family: "Abel", sans-serif; letter-spacing: var(--sans-letter-spacing); }
+.prompt-page { --serif-letter-spacing: -.03em; --sans-letter-spacing: -.02em; min-height: 100vh; background-color: #fff; background-image: radial-gradient(rgb(74 74 74 / 15%) .65px, transparent .65px), radial-gradient(rgb(255 255 255 / 70%) .7px, transparent .7px); background-position: 0 0, 3px 4px; background-size: 7px 7px, 11px 11px; color: #4a4a4a; font-family: "Abel", sans-serif; letter-spacing: var(--sans-letter-spacing); }
+.prompt-options p { margin: 0 0 18px; font-size: 14px; line-height: 1.2; color: rgb(74 74 74 / 40%); }
 .prompt-options-title { margin: 24px 0 5px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 20px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
 .menu-button { position: fixed; z-index: 20; top: 24px; left: 24px; display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 36px; height: 36px; border: 0; padding: 7px 5px; color: #ff8800; background: transparent; cursor: pointer; }
 .menu-button span { display: block; width: 26px; height: 2px; background: currentColor; transition: transform 160ms ease, opacity 160ms ease; }
@@ -39,6 +40,10 @@ body { margin: 0; }
 .navigation-link::after { position: absolute; z-index: -1; content: ""; left: -3px; right: -4px; bottom: 1px; height: 10px; background: #ff8800; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); opacity: .4; }
 .prompt-header { padding-top: 17px; color: #ff8800; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 46px; font-style: italic; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
 .prompt-form { width: min(748px, calc(100% - 40px)); margin: 35px auto 0; }
+.commission-form-section { width: 100%; }
+.commission-form-divider { width: 100%; height: 1px; margin: 15px 0; background: linear-gradient(90deg, transparent, rgb(74 74 74 / 25%) 12%, rgb(74 74 74 / 25%) 88%, transparent); }
+.commission-gage-section { padding: 0 4px; }
+.commission-options-section { padding-bottom: 4px; }
 .commissions-page { padding-bottom: 25px; }
 .commissions-title { margin: 5px 0 17px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 46px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
 .commission-panel { width: min(780px, calc(100% - 40px)); height: 262px; margin: 0 auto 13px; overflow: hidden; box-shadow: inset 0 1px 5px rgb(74 74 74 / 28%); }
@@ -578,7 +583,7 @@ body { margin: 0; }
 .prompt-introduction h1 { margin: 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1.05; }
 .prompt-introduction h1 em, .gage-field > span { isolation: isolate; position: relative; z-index: 0; }
 .prompt-introduction h1 em::after, .gage-field > span::after { position: absolute; z-index: -1; content: ""; left: -3px; right: -4px; bottom: 5px; height: 10px; background: #ff8800; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); opacity: .40; }
-.prompt-introduction p { margin: 4px 0 11px; font-size: 14px; line-height: 1.2; }
+.prompt-introduction p { margin: 4px 0 11px; font-size: 14px; line-height: 1.2; color: rgb(74 74 74 / 40%); }
 .prompt-form textarea { display: block; width: 100%; height: 262px; resize: vertical; border: 0; border-radius: 0; padding: 14px; color: #4a4a4a; background: #fff; font-size: 16px; outline: none; box-shadow: inset 0 1px 5px rgb(74 74 74 / 28%); }
 .prompt-form textarea:focus { box-shadow: inset 0 1px 5px rgb(255 136 0 / 38%); }
 .prompt-form textarea::placeholder { color: #d3d3d3; opacity: 1; }
@@ -587,13 +592,14 @@ body { margin: 0; }
 .gage-field input { width: 130px; height: 29px; border: 0; border-bottom: 1px solid #777; border-radius: 0; padding: 0 3px; color: #4a4a4a; background: transparent; outline: none; font-size: 16px; }
 .retainer-gage-field input { width: 100px; }
 .gage-field input:focus { border-bottom-color: #ff8800; }
+.gage-field-description { margin: 0; font-size: 14px; color: rgb(74 74 74 / 40%); letter-spacing: var(--serif-letter-spacing); }
 .fusion-toggle { display: flex; align-items: flex-start; gap: 18px; width: 100%; margin-top: 30px; color: #4a4a4a; text-align: left; cursor: pointer; }
 .fusion-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .toggle-indicator { flex: 0 0 auto; width: 30px; height: 30px; border: 1px solid #999; border-radius: 50%; background: #fff; }
 .fusion-toggle input:checked + .toggle-indicator { border: 8px solid #f28a13; }
 .fusion-copy { display: flex; flex-direction: column; gap: 8px; padding-top: 1px; }
-.fusion-copy strong { font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
-.fusion-copy > span { font-size: 14px; line-height: 1.25; }
+.fusion-copy strong { font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 20px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
+.fusion-copy > span { font-size: 14px; line-height: 1; color: rgb(74 74 74 / 40%); }
 .fusion-toggle input:focus-visible + .toggle-indicator { outline: 2px solid #ff8800; outline-offset: 3px; }
 .art-convention-toggle { margin-top: 24px; }
 .art-convention-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
@@ -611,7 +617,7 @@ body { margin: 0; }
 .art-convention-group-option:disabled { color: #999; cursor: not-allowed; opacity: .6; }
 .art-convention-group-option:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
 .art-convention-group-status { margin: 0; color: #666; font-size: 13px; }
-.next-button { display: block; width: 86px; height: 38px; margin: 94px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; }
+.next-button { display: block; width: 86px; height: 38px; margin: 40px auto 40px; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; }
 .next-button span { position: relative; display: block; width: 76px; height: 28px; color: #ff8800; transition: transform 160ms ease; }
 .next-button span::before { position: absolute; top: 12px; left: 10px; width: 57px; height: 4px; border-radius: 3px; background: currentColor; content: ""; }
 .next-button span::after { position: absolute; top: 3px; right: 0; width: 20px; height: 20px; border-top: 4px solid currentColor; border-right: 4px solid currentColor; transform: rotate(45deg); content: ""; }
