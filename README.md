@@ -242,3 +242,7 @@ I added a email supported password reset function via Resend. I copied the varia
 I also checked the mobile compatibility and it works fine :thumpsup:
 
 Now I implemented web-push for messages and calls.
+
+## All features are set! Further doings 21_12_2026
+
+The features are all set, which means, I can start rounding off the developement. Starting with testings, after that I will set up the production data banks and deploy the app.
