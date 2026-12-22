@@ -614,7 +614,6 @@ export default function HomePage() {
     if (screen === "artscape") {
       return (
         <Artscape
-          navigation={artistNavigation}
           onBack={() => setScreen("artgroup-manage")}
         />
       );
@@ -708,7 +707,6 @@ export default function HomePage() {
         <ViewRunningCommission
           commissionId={selectedCommissionId}
           canClose={false}
-          navigation={artistNavigation}
           onBack={() => setScreen("artist-market")}
           onChatReady={setSelectedChatId}
           onStartCall={startCall}
@@ -760,7 +758,6 @@ export default function HomePage() {
       <ViewRunningCommission
         commissionId={selectedCommissionId}
         canClose={user.accountType === "commissioner"}
-        navigation={navigation}
         onBack={() => setScreen("commissions")}
         onChatReady={setSelectedChatId}
         onStartCall={startCall}

@@ -19,8 +19,20 @@ function CommissionList({ commissions, emptyMessage, onSelect }) {
       {commission.hasUnreadMessages && (
         <span className="commission-unread-indicator">New messages</span>
       )}
-      <span>{commission.commissioner?.familyName} {commission.commissioner?.surname}</span>
-      <span>{commission.commissioner?.city}</span>
+      <span className="artist-market-meta">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 20v-1a7 7 0 0 1 14 0v1" />
+        </svg>
+        {commission.commissioner?.familyName}, {commission.commissioner?.surname}
+      </span>
+      <span className="artist-market-meta">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </svg>
+        {commission.commissioner?.city}
+      </span>
     </button>
   ));
 }

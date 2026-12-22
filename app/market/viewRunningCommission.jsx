@@ -35,7 +35,6 @@ function formatDate(value) {
 export default function ViewRunningCommission({
   commissionId,
   canClose,
-  navigation,
   onBack,
   onChatReady,
   onStartCall,
@@ -216,7 +215,6 @@ export default function ViewRunningCommission({
 
   return (
     <main className="prompt-page running-commission-page artist-market-page">
-      {navigation}
       <header className="prompt-header" aria-label="Human Renaissance">H</header>
 
       {loading ? (

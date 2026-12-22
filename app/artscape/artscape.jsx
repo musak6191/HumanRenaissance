@@ -90,7 +90,7 @@ function isWithinRadius(center, point, radiusMeters) {
   );
 }
 
-export default function Artscape({ navigation, onBack }) {
+export default function Artscape({ onBack }) {
   const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [drawMode, setDrawMode] = useState(false);
@@ -431,7 +431,6 @@ export default function Artscape({ navigation, onBack }) {
 
   return (
     <main className="prompt-page artscape-page">
-      {navigation}
       <header className="prompt-header" aria-label="Human Renaissance">
         H
       </header>
@@ -439,15 +438,14 @@ export default function Artscape({ navigation, onBack }) {
         <h1 className="artscape-title" id="artscape-title">
           Artscape
         </h1>
+        <p className="artscape-description">
+          Your art group has a territorium to draw on, which increases with the amount of commissions your group completes.
+        </p>
         {onBack && (
           <button className="artscape-back" type="button" onClick={onBack}>
             Back to art group
           </button>
         )}
-        <p className="artscape-description">
-          Explore your art group's drawing space and add your mark. Group members share every
-          stroke; draw mode shows the group's territorial area. Stroke points must be on land.
-        </p>
         <div className="artscape-toolbar">
           <button
             className={`artscape-draw-button${drawMode ? " is-active" : ""}`}
@@ -466,11 +464,6 @@ export default function Artscape({ navigation, onBack }) {
               disabled={loading || !location}
             />
           </label>
-          {location && (
-            <span className="artscape-home-label">
-              {location.artStyle}
-            </span>
-          )}
         </div>
         {loading && <p className="artscape-status">Finding your art group's home location...</p>}
         {!loading && !location && (
