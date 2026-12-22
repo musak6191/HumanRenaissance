@@ -351,12 +351,13 @@ body { margin: 0; }
 .artgroup-logo-clear { display: block; margin: 8px auto 0; border: 0; padding: 4px 8px; color: #a95700; background: transparent; cursor: pointer; font-size: 15px; }
 .artgroup-logo-clear:disabled { cursor: default; opacity: .5; }
 .artgroup-create-error { margin: 14px auto 0; color: #b42318; font-size: 15px; text-align: center; }
-.artgroup-create-next { display: block; width: 64px; height: 40px; margin: 64px auto 0; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; transition: transform 160ms ease; }
-.artgroup-create-logo-form .artgroup-create-next { margin-top: 24px; }
+.artgroup-create-actions { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 64px auto 0; }
+.artgroup-create-actions.is-logo-step { margin-top: 24px; }
+.artgroup-create-next { display: grid; width: 64px; height: 40px; margin: 0; border: 0; padding: 0; place-items: center; color: #ff8800; background: transparent; cursor: pointer; transition: transform 160ms ease; }
 .artgroup-create-next:hover, .artgroup-create-next:focus-visible { transform: translateX(5px); }
 .artgroup-create-next:focus-visible { outline: 2px solid #ff8800; outline-offset: 4px; }
 .artgroup-create-next:disabled { cursor: wait; opacity: .6; }
-.artgroup-create-back { position: fixed; z-index: 5; bottom: 24px; left: 50%; display: grid; width: 36px; height: 24px; border: 0; padding: 0; place-items: center; color: #4a4a4a; background: transparent; cursor: pointer; opacity: .65; transform: translateX(-50%); }
+.artgroup-create-back { display: grid; width: 36px; height: 24px; border: 0; padding: 0; place-items: center; color: #4a4a4a; background: transparent; cursor: pointer; opacity: .65; }
 .artgroup-create-back:hover { opacity: 1; }
 .artgroup-create-back:focus-visible { outline: 2px solid #4a4a4a; outline-offset: 4px; }
 .artgroup-detail-page { padding-bottom: 32px; }

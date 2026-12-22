@@ -94,9 +94,28 @@ export default function RegisterPage() {
     >
       <header className="prompt-header" aria-label="Human Renaissance">H</header>
       <form
-        className="mx-auto flex w-full max-w-[500px] flex-col pt-[176px] sm:pt-[178px]"
+        className="mx-auto flex w-full max-w-[500px] flex-col pt-[76px] content-center"
         onSubmit={handleSubmit}
       >
+        <div className="mx-auto mb-8 w-full max-w-[430px] font-sans" aria-label={`Registration progress: step ${step} of 4`}>
+          <div className="mb-2 flex items-center justify-between text-sm tracking-normal text-[rgb(74_74_74/60%)]">
+            <span>Registration progress</span>
+            <span>{step} out of 4</span>
+          </div>
+          <div
+            className="h-1 w-full overflow-hidden rounded-full bg-[#4a4a4a]/15"
+            role="progressbar"
+            aria-label="Registration progress"
+            aria-valuemin={1}
+            aria-valuemax={4}
+            aria-valuenow={step}
+          >
+            <div
+              className="h-full rounded-full bg-[#ff8800] transition-[width] duration-300"
+              style={{ width: `${((step / 4) * 100)-25}%` }}
+            />
+          </div>
+        </div>
         {step === 1 ? (
           <h1 className="m-0 text-center font-serif text-[46px] font-normal leading-none tracking-[-0.05em]">
             What&apos;s your{" "}
@@ -325,17 +344,32 @@ export default function RegisterPage() {
           )}
         </div>}
         {error && <p className="mt-4 text-center text-[#b42318]" role="alert">{error}</p>}
-        <button
-          type="submit"
-          aria-label={submitting ? "Creating account" : "Continue registration"}
-          disabled={submitting}
-          className={`mx-auto flex h-10 w-16 items-center justify-center border-0 bg-transparent p-0 text-[#ff8800] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[#ff8800] focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-65 ${step === 1 ? "mt-[124px]" : "mt-[64px]"}`}
-        >
-          <svg aria-hidden="true" width="64" height="32" viewBox="0 0 64 32" fill="none">
-            <circle cx="8" cy="16" r="8" fill="currentColor" />
-            <path d="M8 16H61M61 16L49 4M61 16L49 28" stroke="currentColor" strokeWidth="3" />
-          </svg>
-        </button>
+        <div className={`mx-auto flex items-center justify-center gap-[18px] ${step === 1 ? "mt-[124px]" : "mt-[64px]"}`}>
+          {step > 1 && (
+            <button
+              type="button"
+              aria-label="Go to previous registration step"
+              onClick={() => setStep(step - 1)}
+              className="flex h-6 w-9 items-center justify-center border-0 bg-transparent p-0 text-[#4a4a4a] opacity-60 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[#4a4a4a] focus-visible:outline-offset-4"
+            >
+              <svg aria-hidden="true" width="36" height="18" viewBox="0 0 64 32" fill="none">
+                <circle cx="56" cy="16" r="4.5" fill="currentColor" />
+                <path d="M56 16H3M3 16L15 4M3 16L15 28" stroke="currentColor" strokeWidth="2.5" />
+              </svg>
+            </button>
+          )}
+          <button
+            type="submit"
+            aria-label={submitting ? "Creating account" : "Continue registration"}
+            disabled={submitting}
+            className="flex h-10 w-16 items-center justify-center border-0 bg-transparent p-0 text-[#ff8800] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[#ff8800] focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-65"
+          >
+            <svg aria-hidden="true" width="64" height="32" viewBox="0 0 64 32" fill="none">
+              <circle cx="8" cy="16" r="8" fill="currentColor" />
+              <path d="M8 16H61M61 16L49 4M61 16L49 28" stroke="currentColor" strokeWidth="3" />
+            </svg>
+          </button>
+        </div>
         <p className="mt-[17px] text-center font-serif text-[18px] tracking-[-0.05em]">
           Already got an account?{" "}
           <Link
@@ -345,19 +379,6 @@ export default function RegisterPage() {
             Log in
           </Link>
         </p>
-        {step > 1 && (
-          <button
-            type="button"
-            aria-label="Go to previous registration step"
-            onClick={() => setStep(step - 1)}
-            className="fixed bottom-6 left-1/2 z-10 flex h-6 w-9 -translate-x-1/2 items-center justify-center border-0 bg-transparent p-0 text-[#4a4a4a] opacity-60 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[#4a4a4a] focus-visible:outline-offset-4"
-          >
-            <svg aria-hidden="true" width="36" height="18" viewBox="0 0 64 32" fill="none">
-              <circle cx="56" cy="16" r="4.5" fill="currentColor" />
-              <path d="M56 16H3M3 16L15 4M3 16L15 28" stroke="currentColor" strokeWidth="2.5" />
-            </svg>
-          </button>
-        )}
       </form>
     </main>
   );

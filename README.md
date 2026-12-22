@@ -246,3 +246,7 @@ Now I implemented web-push for messages and calls.
 ## All features are set! Further doings 21_12_2026
 
 The features are all set, which means, I can start rounding off the developement. Starting with testings, after that I will set up the production data banks and deploy the app.
+
+## Not quite there - UI and UX polish 22_12_2026
+
+So the app doesn´t look and feel right quite yet, so I am working on UX changes, starting with an UI polish and implementing an progress display for the registration and art group creation step-wise forms.

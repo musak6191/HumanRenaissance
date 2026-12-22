@@ -171,6 +171,28 @@ export default function CreateArtgroup({ artistId, navigation, onBack, onCreated
         className={`artgroup-create-form${step === 4 ? " artgroup-create-logo-form" : ""}`}
         onSubmit={handleSubmit}
       >
+        <div
+          className="mx-auto mb-8 w-full max-w-[430px] font-sans"
+          aria-label={`Art group creation progress: step ${step} of ${questionContent.length}`}
+        >
+          <div className="mb-2 flex items-center justify-between text-sm tracking-normal text-[rgb(74_74_74/60%)]">
+            <span>Art group creation progress</span>
+            <span>{step} out of {questionContent.length}</span>
+          </div>
+          <div
+            className="h-1 w-full overflow-hidden rounded-full bg-[#4a4a4a]/15"
+            role="progressbar"
+            aria-label="Art group creation progress"
+            aria-valuemin={1}
+            aria-valuemax={questionContent.length}
+            aria-valuenow={step}
+          >
+            <div
+              className="h-full rounded-full bg-[#ff8800] transition-[width] duration-300"
+              style={{ width: `${((step / questionContent.length) * 100) - 25}%` }}
+            />
+          </div>
+        </div>
         <h1 className="artgroup-create-question">{questionContent[step - 1]}</h1>
 
         {step === 1 && (
@@ -270,30 +292,31 @@ export default function CreateArtgroup({ artistId, navigation, onBack, onCreated
           </p>
         )}
 
-        <button
-          className="artgroup-create-next"
-          type="submit"
-          aria-label={step === 4 ? "Create art group" : "Continue"}
-          disabled={submitting}
-        >
-          <svg aria-hidden="true" width="64" height="32" viewBox="0 0 64 32" fill="none">
-            <circle cx="8" cy="16" r="8" fill="currentColor" />
-            <path d="M8 16H61M61 16L49 4M61 16L49 28" stroke="currentColor" strokeWidth="3" />
-          </svg>
-        </button>
+        <div className={`artgroup-create-actions${step === 4 ? " is-logo-step" : ""}`}>
+          <button
+            className="artgroup-create-back"
+            type="button"
+            aria-label={step === 1 ? "Cancel group creation" : "Go to previous question"}
+            onClick={() => (step === 1 ? onBack() : setStep((current) => current - 1))}
+          >
+            <svg aria-hidden="true" width="36" height="18" viewBox="0 0 64 32" fill="none">
+              <circle cx="56" cy="16" r="4.5" fill="currentColor" />
+              <path d="M56 16H3M3 16L15 4M3 16L15 28" stroke="currentColor" strokeWidth="2.5" />
+            </svg>
+          </button>
+          <button
+            className="artgroup-create-next"
+            type="submit"
+            aria-label={step === 4 ? "Create art group" : "Continue"}
+            disabled={submitting}
+          >
+            <svg aria-hidden="true" width="64" height="32" viewBox="0 0 64 32" fill="none">
+              <circle cx="8" cy="16" r="8" fill="currentColor" />
+              <path d="M8 16H61M61 16L49 4M61 16L49 28" stroke="currentColor" strokeWidth="3" />
+            </svg>
+          </button>
+        </div>
       </form>
-
-      <button
-        className="artgroup-create-back"
-        type="button"
-        aria-label={step === 1 ? "Cancel group creation" : "Go to previous question"}
-        onClick={() => (step === 1 ? onBack() : setStep((current) => current - 1))}
-      >
-        <svg aria-hidden="true" width="36" height="18" viewBox="0 0 64 32" fill="none">
-          <circle cx="56" cy="16" r="4.5" fill="currentColor" />
-          <path d="M56 16H3M3 16L15 4M3 16L15 28" stroke="currentColor" strokeWidth="2.5" />
-        </svg>
-      </button>
     </main>
   );
 }
