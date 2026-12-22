@@ -141,7 +141,7 @@ export default function HomePage() {
   const [artGroupsError, setArtGroupsError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [menuOpen, setMenuOpen] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [screen, setScreen] = useState("prompt");
   const [selectedCommissionId, setSelectedCommissionId] = useState(null);
   const [selectedChatId, setSelectedChatId] = useState(null);
@@ -161,6 +161,10 @@ export default function HomePage() {
   const screenRef = useRef(screen);
   const callSocketRef = useRef(null);
   const browseArtgroups = useCallback(() => setScreen("artgroups"), []);
+
+  useEffect(() => {
+    setMenuOpen(window.matchMedia("(min-width: 1025px)").matches);
+  }, []);
 
   useEffect(() => {
     const notificationChatId = new URLSearchParams(window.location.search).get("chatId");
@@ -524,6 +528,12 @@ export default function HomePage() {
     />
   ) : null;
 
+  const closeArtistNavigationOnMobile = () => {
+    if (window.matchMedia("(max-width: 1024px)").matches) {
+      setMenuOpen(false);
+    }
+  };
+
   const retainerOfferInvitation = retainerOffer ? (
     <RetainerOfferDialog
       offer={retainerOffer}
@@ -564,12 +574,15 @@ export default function HomePage() {
           onClose={() => setMenuOpen(false)}
           onMarket={() => {
             setScreen("artist-market");
+            closeArtistNavigationOnMobile();
           }}
           onProfile={() => {
             setScreen("artist-profile");
+            closeArtistNavigationOnMobile();
           }}
           onArtGroups={() => {
             setScreen("artgroup-manage");
+            closeArtistNavigationOnMobile();
           }}
         />
         {callInvitation}

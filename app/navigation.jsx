@@ -59,6 +59,14 @@ export default function CommissionerNavigation({
               onClick={onClose}
             />
           )}
+          {isArtist && (
+            <button
+              className="navigation-backdrop artist-navigation-backdrop"
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={onClose}
+            />
+          )}
           <nav className={`navigation-menu${isArtist ? " artist-navigation-menu" : ""}`} aria-label="Main navigation">
             <div className="navigation-brand">
               <span>H</span>
