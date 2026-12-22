@@ -20,6 +20,7 @@ export default function CreateCommission({
   selectedArtGroupIds,
   onSelectArtGroup,
   onSubmit,
+  onBack,
   navigation,
 }) {
   return (
@@ -234,14 +235,19 @@ export default function CreateCommission({
         )}
         </section>
 
-        <button
-          className="next-button"
-          type="submit"
-          aria-label="Continue"
-          disabled={submitting}
-        >
-          <span aria-hidden="true" />
-        </button>
+        <div className="create-commission-actions">
+          <button className="create-commission-back-button" type="button" aria-label="Back to commissions" onClick={onBack}>
+            <span aria-hidden="true">←</span>
+          </button>
+          <button
+            className="next-button"
+            type="submit"
+            aria-label="Continue"
+            disabled={submitting}
+          >
+            <span aria-hidden="true" />
+          </button>
+        </div>
         {error && (
           <p className="prompt-status" role="alert">
             {error}

@@ -12,6 +12,8 @@ export default function CommissionerNavigation({
   currentScreen,
 }) {
   if (isCommissioner) {
+    if (currentScreen === "view-commission") return null;
+
     const isProfile = currentScreen === "profile";
 
     return (
@@ -81,15 +83,6 @@ export default function CommissionerNavigation({
               )}
               Market
             </button>
-            <button className={`navigation-link${isArtist ? " artist-navigation-link" : ""}`} type="button" onClick={onProfile}>
-              {isArtist && (
-                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
-                  <circle cx="12" cy="8" r="3.5" />
-                  <path d="M5 20c.7-3.3 3.2-5 7-5s6.3 1.7 7 5" />
-                </svg>
-              )}
-              Profile
-            </button>
             {onArtGroups && (
               <button className={`navigation-link${isArtist ? " artist-navigation-link" : ""}`} type="button" onClick={onArtGroups}>
                 {isArtist && (
@@ -102,6 +95,15 @@ export default function CommissionerNavigation({
                 Artgroup
               </button>
             )}
+                        <button className={`navigation-link${isArtist ? " artist-navigation-link" : ""}`} type="button" onClick={onProfile}>
+              {isArtist && (
+                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                  <circle cx="12" cy="8" r="3.5" />
+                  <path d="M5 20c.7-3.3 3.2-5 7-5s6.3 1.7 7 5" />
+                </svg>
+              )}
+              Profile
+            </button>
           </nav>
         </div>
       )}

@@ -98,15 +98,19 @@ body { margin: 0; }
 .global-header p { margin: 0; color: rgb(74 74 74 / 65%); font-size: 16px; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
 .commissioner-commission-actions { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 24px auto 18px; }
 .commissioner-commission-actions .commission-back-button { margin: 0; }
-.close-commission-button { border: 1px solid #ff8800; padding: 9px 18px; color: #fff; background: #ff8800; cursor: pointer; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; }
-.close-commission-button:hover, .close-commission-button:focus-visible { background: #a95700; }
+.close-commission-button { padding: 9px 18px; color: #ff8800; background: #fff; cursor: pointer; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; }
+.close-commission-button:hover, .close-commission-button:focus-visible { text-decoration: underline; text-decoration-underline-offset: 3px; }
 .close-commission-button:disabled { cursor: wait; opacity: .65; }
 .close-commission-button:focus-visible { outline: 2px solid #4a4a4a; outline-offset: 3px; }
-.commission-view-title { margin: 5px 0 23px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 46px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
+.commission-view-title { margin: 5px 0 7px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 46px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
+.commission-view-description { margin: 0 0 23px; color: #4a4a4a76; font-size: 14px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
 .commission-view-prompt { width: min(748px, calc(100% - 40px)); margin: 0 auto 30px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.1; text-align: center; }
-.commission-view-gage { margin: -12px auto 24px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; letter-spacing: var(--serif-letter-spacing); text-align: center; }
-.commission-view-gage span { color: #a95700; }
+.commission-view-gage { display: flex; align-items: center; justify-content: center; gap: 5px; margin: -12px auto 24px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; letter-spacing: var(--serif-letter-spacing); text-align: center; }
+.commission-view-gage-icon { width: 20px; height: 20px; flex: 0 0 20px; }
 .applicant-panel { position: relative; width: min(748px, calc(100% - 40px)); min-height: 515px; margin: 0 auto; padding: 14px 32px 72px; box-shadow: inset 0 1px 5px rgb(74 74 74 / 28%); }
+.applicant-section-title { width: min(748px, calc(100% - 40px)); margin: 0 auto 8px; padding: 0 32px; box-sizing: border-box; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
+.applicant-section-title span { position: relative; z-index: 0; }
+.applicant-section-title span::after { position: absolute; z-index: -1; content: ""; left: -3px; right: -4px; bottom: 1px; height: 9px; background: #ff8800; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); opacity: .4; }
 .applicant-panel h2 { margin: 0 0 30px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
 .applicant-panel h2 span { position: relative; z-index: 0; }
 .applicant-panel h2 span::after { position: absolute; z-index: -1; content: ""; left: -3px; right: -4px; bottom: 1px; height: 9px; background: #ff8800; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); opacity: .4; }
@@ -120,7 +124,12 @@ body { margin: 0; }
 .portfolio-carousel img, .portfolio-placeholder { flex: 0 0 180px; width: 180px; height: 143px; object-fit: cover; background: #e9e9e9; box-shadow: inset 0 1px 4px rgb(74 74 74 / 28%); }
 .portfolio-placeholder { display: grid; place-items: center; color: #4a4a4a; font-size: 25px; }
 .applicant-panel h3 { margin: 18px 0 4px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
-.artist-group { margin: 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; letter-spacing: var(--serif-letter-spacing); }
+.view-commission-page .commission-applicant-section-heading { margin: 0 0 8px; color: rgb(74 74 74 / 38%); font-size: 14px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
+.view-commission-page .commission-applicant-personal-heading { margin-top: 20px; }
+.applicant-info-row { display: flex; align-items: flex-start; gap: 10px; }
+.applicant-info-row svg { width: 21px; height: 21px; flex: 0 0 21px; margin-top: 2px; }
+.artist-group { margin: 0; font-size: 14px; letter-spacing: var(--serif-letter-spacing); }
+.artist-group { opacity: .5; }
 .artist-biography { margin: 30px 0 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.1; }
 .fusion-applicant-note { margin: -18px 0 20px; color: #ff8800; font-size: 14px; }
 .applicant-actions { position: absolute; right: 0; bottom: 14px; left: 0; display: flex; justify-content: center; gap: 110px; }
@@ -133,13 +142,13 @@ body { margin: 0; }
 .profile-title { margin: 5px 0 23px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 46px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
 .profile-panel { width: min(780px, calc(100% - 40px)); min-height: 515px; margin: 0 auto; padding: 28px 36px 22px; box-shadow: inset 0 1px 5px rgb(74 74 74 / 28%); }
 .profile-fields { display: grid; gap: 18px; }
-.profile-fields label { display: grid; gap: 0px; font-size: 16px; letter-spacing: var(--serif-letter-spacing); }
+.profile-fields label { display: grid; gap: 0px; font-size: 14px; letter-spacing: var(--serif-letter-spacing); }
 .profile-fields input, .profile-fields textarea { width: 100%; border: 0;font-family: "Source Serif Pro", "Source Serif 4", serif; border-bottom: 1px solid #999; padding: 0px 0; color: #4a4a4a; background: transparent; outline: none; font-size: 18px; }
 .profile-fields textarea { min-height: 105px; resize: vertical; border: 0; }
 .profile-fields input:focus, .profile-fields textarea:focus { border-bottom-color: #ff8800; }
 .profile-fields input[readonly], .profile-fields textarea[readonly] { border-color: transparent; }
 .profile-location { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
-.profile-location label { font-size: 16px; }
+.profile-location label { font-size: 14px; }
 .profile-actions { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 40px; }
 .chat-conversation-page { min-height: 100vh; padding-bottom: 24px; }
 .chat-conversation-toolbar { display: flex; align-items: center; gap: 12px; width: min(780px, calc(100% - 40px)); min-height: 42px; margin: 20px auto 8px; }
@@ -568,7 +577,7 @@ body { margin: 0; }
 .chat-retry-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
 .chat-list-sentinel { height: 1px; }
 .change-password-button { border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 18px; letter-spacing: var(--serif-letter-spacing); }
-.edit-profile-button { width: 42px; height: 42px; border: 0; color: #ff8800; background: transparent; cursor: pointer; font-size: 30px; }
+.edit-profile-button { width: 42px; height: 42px; border: 0; color: #ff8800; background: transparent; cursor: pointer; font-size: 80px; }
 .profile-back-button { margin-top: 24px; }
 .artist-market-page { background-image: radial-gradient(ellipse at center, transparent 65%, rgb(74 74 74 / 20%) 100%), radial-gradient(rgb(74 74 74 / 15%) .65px, transparent .65px), radial-gradient(rgb(255 255 255 / 70%) .7px, transparent .7px); background-position: center, 0 0, 3px 4px; background-size: 100% 100%, 7px 7px, 11px 11px; }
 .artist-market-secondary-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; width: min(780px, calc(100% - 40px)); margin: 0 auto 13px; }
@@ -613,11 +622,21 @@ body { margin: 0; }
 .artist-market-notification { margin: 0 auto 12px; }
 .artist-profile-page {padding-bottom: 25px;background-image: radial-gradient(ellipse at center, transparent 65%, rgb(74 74 74 / 20%) 100%), radial-gradient(rgb(74 74 74 / 15%) .65px, transparent .65px), radial-gradient(rgb(255 255 255 / 70%) .7px, transparent .7px); background-position: center, 0 0, 3px 4px; background-size: 100% 100%, 7px 7px, 11px 11px; }
 .artist-profile-panel { min-height: 650px;}
+.artist-profile-edit-button { display: block; margin: -14px auto 16px; }
 .artist-profile-portfolio { margin: -4px 0 27px; }
-.artist-profile-carousel { height: 190px; gap: 14px; }
-.artist-profile-carousel img, .artist-profile-carousel .portfolio-placeholder { flex-basis: 210px; width: 210px; height: 190px; }
-.artist-profile-picture { position: relative; flex: 0 0 210px; }
-.artist-profile-picture img { display: block; }
+.artist-profile-section-heading { margin: 0 0 10px; color: rgb(74 74 74 / 38%); font-size: 14px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
+.artist-profile-carousel { height: 140px; gap: 14px; }
+.artist-profile-carousel .artist-profile-picture { flex: 0 0 150px; width: 150px; height: 140px; }
+.artist-profile-picture { position: relative; overflow: hidden; border: 1px solid rgb(74 74 74 / 18%); background: #e8e8e8; }
+.artist-profile-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.artist-profile-name-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.artist-profile-name-fields label { grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 0; }
+.artist-profile-name-fields input { min-width: 0; }
+.artist-profile-panel .profile-fields > .artist-profile-section-heading { margin: 0 0 -7px; }
+@media (max-width: 560px) {
+  .artist-profile-name-fields { grid-template-columns: minmax(0, 1fr); }
+  .artist-profile-carousel { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+}
 .artist-profile-remove { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border: 0; color: #fff; background: rgb(74 74 74 / 75%); cursor: pointer; font-size: 23px; line-height: 1; }
 .artist-profile-upload { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; color: #ff8800; cursor: pointer; font-size: 16px; }
 .artist-profile-upload input { width: 0; height: 0; opacity: 0; }
@@ -665,6 +684,11 @@ body { margin: 0; }
 .next-button span::after { position: absolute; top: 3px; right: 0; width: 20px; height: 20px; border-top: 4px solid currentColor; border-right: 4px solid currentColor; transform: rotate(45deg); content: ""; }
 .next-button:hover span, .next-button:focus-visible span { transform: translateX(5px); }
 .next-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 5px; }
+.create-commission-actions { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 40px auto; }
+.create-commission-actions .next-button { margin: 0; }
+.create-commission-back-button { display: grid; width: 48px; height: 38px; place-items: center; border: 0; padding: 0; color: #4a4a4a; background: transparent; cursor: pointer; font-size: 34px; line-height: 1; }
+.create-commission-back-button:hover, .create-commission-back-button:focus-visible { color: #222; }
+.create-commission-back-button:focus-visible { outline: 2px solid #4a4a4a; outline-offset: 3px; }
 .prompt-status { margin: 12px 0 0; color: #ff8800; font-size: 13px; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 760px) {

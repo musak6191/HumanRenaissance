@@ -146,16 +146,30 @@ export default function ProfileArtist({ artistId, navigation }) {
         <h1 className="commissions-title">My profile</h1>
         <p>Here you can view and edit your profile information.</p>
       </div>
+      {!loading && profile && <button
+        type="submit"
+        form="artist-profile-form"
+        className="edit-profile-button artist-profile-edit-button"
+        aria-label={editing ? "Save profile" : "Edit profile"}
+        onClick={handleEditButtonClick}
+        disabled={saving}
+      >
+        {editing ? "✓" : "✎"}
+      </button>}
 
       {loading ? (
         <p className="commission-view-message">Loading profile...</p>
       ) : error && !profile ? (
         <p className="commission-view-message" role="alert">{error}</p>
       ) : (
-        <form className="profile-panel artist-profile-panel" onSubmit={saveProfile}>
+        <form id="artist-profile-form" className="profile-panel artist-profile-panel" onSubmit={saveProfile}>
           <div className="artist-profile-portfolio">
+            <h2 className="artist-profile-section-heading">Portfolio</h2>
             <div className="portfolio-carousel artist-profile-carousel">
-              {(profile.portfolioPictures || []).map((picture, index) => (
+              {Array.from({ length: 4 }, (_, index) => {
+                const picture = (profile.portfolioPictures || [])[index];
+                if (!picture) return <div className="artist-profile-picture artist-profile-picture-empty" key={`empty-${index}`} aria-label={`Empty portfolio frame ${index + 1}`} />;
+                return (
                 <div className="artist-profile-picture" key={`${picture.objectKey}-${index}`}>
                   <img src={picture.objectKey} alt={picture.altText || ""} />
                   {editing && (
@@ -169,10 +183,8 @@ export default function ProfileArtist({ artistId, navigation }) {
                     </button>
                   )}
                 </div>
-              ))}
-              {(profile.portfolioPictures || []).length === 0 && (
-                <div className="portfolio-placeholder">Portfolio</div>
-              )}
+                );
+              })}
             </div>
             {editing && (profile.portfolioPictures || []).length < 4 && (
               <label className="artist-profile-upload">
@@ -183,16 +195,19 @@ export default function ProfileArtist({ artistId, navigation }) {
           </div>
 
           <div className="profile-fields">
+            <h2 className="artist-profile-section-heading">Personal information</h2>
+            <div className="artist-profile-name-fields">
             <label>
-              <span>Surname</span>
+              <span>Surname:</span>
               <input name="surname" value={profile.surname || ""} onChange={updateField} readOnly={!editing} />
             </label>
             <label>
-              <span>Family Name</span>
+              <span>Family Name:</span>
               <input name="familyName" value={profile.familyName || ""} onChange={updateField} readOnly={!editing} />
             </label>
+            </div>
             <label className="profile-biography-field">
-              <span>Biography</span>
+              <span>Biography:</span>
               <textarea name="biography" value={profile.biography || ""} onChange={updateField} readOnly={!editing} />
             </label>
             <ProfileLocationFields profile={profile} setProfile={setProfile} editing={editing} />
@@ -201,15 +216,6 @@ export default function ProfileArtist({ artistId, navigation }) {
           {error && <p className="prompt-status" role="alert">{error}</p>}
           <div className="profile-actions">
             <Link href="/forgot-password" className="change-password-button">Reset password</Link>
-            <button
-              type="submit"
-              className="edit-profile-button"
-              aria-label={editing ? "Save profile" : "Edit profile"}
-              onClick={handleEditButtonClick}
-              disabled={saving}
-            >
-              {editing ? "✓" : "✎"}
-            </button>
           </div>
         </form>
       )}

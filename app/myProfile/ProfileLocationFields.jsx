@@ -42,7 +42,7 @@ export default function ProfileLocationFields({ profile, setProfile, editing }) 
     <>
       <div className="profile-location">
         <label>
-          <span>City</span>
+          <span>City:</span>
           <input
             name="city"
             value={profile.city || ""}
@@ -52,7 +52,7 @@ export default function ProfileLocationFields({ profile, setProfile, editing }) 
           />
         </label>
         <label>
-          <span>Country</span>
+          <span>Country:</span>
           <input
             name="country"
             value={profile.country || ""}
@@ -69,7 +69,7 @@ export default function ProfileLocationFields({ profile, setProfile, editing }) 
           </datalist>
         </label>
         <label>
-          <span>ZIP Code</span>
+          <span>ZIP Code:</span>
           <input
             name="zipCode"
             value={profile.zipCode || ""}

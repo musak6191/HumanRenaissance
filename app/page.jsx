@@ -808,6 +808,7 @@ export default function HomePage() {
       selectedArtGroupIds={selectedArtGroupIds}
       onSelectArtGroup={selectArtGroup}
       onSubmit={handleSubmit}
+      onBack={() => setScreen("commissions")}
       navigation={navigation}
     />
   );
