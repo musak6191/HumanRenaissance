@@ -141,7 +141,7 @@ export default function HomePage() {
   const [artGroupsError, setArtGroupsError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(true);
   const [screen, setScreen] = useState("prompt");
   const [selectedCommissionId, setSelectedCommissionId] = useState(null);
   const [selectedChatId, setSelectedChatId] = useState(null);
@@ -558,19 +558,17 @@ export default function HomePage() {
     const artistNavigation = (
       <>
         <CommissionerNavigation
+          isArtist
           menuOpen={menuOpen}
           onToggle={() => setMenuOpen((current) => !current)}
           onClose={() => setMenuOpen(false)}
           onMarket={() => {
-            setMenuOpen(false);
             setScreen("artist-market");
           }}
           onProfile={() => {
-            setMenuOpen(false);
             setScreen("artist-profile");
           }}
           onArtGroups={() => {
-            setMenuOpen(false);
             setScreen("artgroup-manage");
           }}
         />

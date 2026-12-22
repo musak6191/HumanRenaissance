@@ -252,3 +252,4 @@ The features are all set, which means, I can start rounding off the developement
 So the app doesn´t look and feel right quite yet, so I am working on UX changes, starting with an UI polish and implementing an progress display for the registration and art group creation step-wise forms.
 
 By cutting some of the earlier features, the burger menu became more obsolete. So now I am cutting it, because it costs the user one click more for something we can solve cleverer.
+The now cleverer solution is a side menu, which stays open until the artist closes it. It carries three entries right now.

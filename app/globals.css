@@ -35,11 +35,15 @@ body { margin: 0; }
 .navigation-layer { position: fixed; z-index: 15; inset: 0; }
 .navigation-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: rgb(0 0 0 / 80%); cursor: pointer; }
 .navigation-menu { position: absolute; inset: 0 auto 0 0; width: min(304px, 82vw); padding: 13px 25px; background: #fff; box-shadow: inset -4px 0 8px rgb(74 74 74 / 18%), 3px 0 8px rgb(0 0 0 / 18%); }
+.artist-navigation-layer { pointer-events: none; }
+.artist-navigation-menu { pointer-events: auto; }
 .navigation-brand { height: 111px; text-align: center; box-shadow: inset 0 1px 5px rgb(74 74 74 / 18%); }
 .navigation-brand span { display: block; margin-top: 12px; color: #ff8800; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 47px; font-style: italic; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
 .navigation-brand strong { display: block; margin-top: 10px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1; }
 .navigation-link { display: inline-block; position: relative; z-index: 0; margin: 22px 0 0 35px; border: 0; padding: 0; color: #4a4a4a; background: transparent; cursor: pointer; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-decoration: none; }
-.navigation-link::after { position: absolute; z-index: -1; content: ""; left: -3px; right: -4px; bottom: 1px; height: 10px; background: #ff8800; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); opacity: .4; }
+.navigation-link:hover { color: #ff8800; }
+.artist-navigation-link { display: flex; align-items: center; gap: 12px; width: calc(100% - 35px); margin-left: 35px; text-align: left; }
+.artist-navigation-link svg { width: 25px; height: 25px; flex: 0 0 25px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .prompt-header { padding-top: 17px; color: #ff8800; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 46px; font-style: italic; letter-spacing: var(--serif-letter-spacing); line-height: 1; text-align: center; }
 .prompt-form { width: min(748px, calc(100% - 40px)); margin: 35px auto 0; }
 .commission-form-section { width: 100%; }
