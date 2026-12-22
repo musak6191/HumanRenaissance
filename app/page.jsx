@@ -536,6 +536,8 @@ export default function HomePage() {
   const navigation = (
     <>
       <CommissionerNavigation
+        isCommissioner
+        currentScreen={screen}
         menuOpen={menuOpen}
         onToggle={() => setMenuOpen((current) => !current)}
         onClose={() => setMenuOpen(false)}

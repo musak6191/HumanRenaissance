@@ -30,6 +30,8 @@ body { margin: 0; }
 .menu-button.is-open span:nth-child(2) { opacity: 0; }
 .menu-button.is-open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 .menu-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 3px; }
+.commissioner-navigation-button { align-items: center; padding: 5px; }
+.commissioner-navigation-button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 .navigation-layer { position: fixed; z-index: 15; inset: 0; }
 .navigation-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: rgb(0 0 0 / 80%); cursor: pointer; }
 .navigation-menu { position: absolute; inset: 0 auto 0 0; width: min(304px, 82vw); padding: 13px 25px; background: #fff; box-shadow: inset -4px 0 8px rgb(74 74 74 / 18%), 3px 0 8px rgb(0 0 0 / 18%); }

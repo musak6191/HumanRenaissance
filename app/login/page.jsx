@@ -110,7 +110,7 @@ export default function LoginPage() {
         <p className="mt-4 text-center font-serif text-[16px]">
           <Link
             href="/forgot-password"
-            className="text-[#4a4a4a] underline decoration-[#ff8800] decoration-2 underline-offset-2"
+            className="text-[#4a4a4a80]"
           >
             Forgot your password?
           </Link>

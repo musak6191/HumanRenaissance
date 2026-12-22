@@ -7,7 +7,33 @@ export default function CommissionerNavigation({
   onMarket,
   onProfile,
   onArtGroups,
+  isCommissioner = false,
+  currentScreen,
 }) {
+  if (isCommissioner) {
+    const isProfile = currentScreen === "profile";
+
+    return (
+      <button
+        className="menu-button commissioner-navigation-button"
+        type="button"
+        aria-label={isProfile ? "Go to market" : "Go to my profile"}
+        onClick={isProfile ? onMarket : onProfile}
+      >
+        {isProfile ? (
+          <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        ) : (
+          <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c.7-3.3 3.2-5 7-5s6.3 1.7 7 5" />
+          </svg>
+        )}
+      </button>
+    );
+  }
+
   return (
     <>
       <button
