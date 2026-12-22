@@ -716,6 +716,7 @@ export default function HomePage() {
 
     return (
       <OverviewCommissionArtist
+        artistId={user.id}
         navigation={artistNavigation}
         notification={artistNotification}
         onSelectCommission={(commissionId, isActive) => {

@@ -594,6 +594,18 @@ body { margin: 0; }
 .artist-commission-gage strong::after { position: absolute; z-index: -1; content: ""; right: -3px; bottom: 0; left: -3px; height: 9px; background: #ff8800; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); opacity: .4; }
 .artist-commission-actions { display: flex; align-items: center; justify-content: center; gap: 34px; margin-top: 24px; }
 .artist-commission-actions .commission-back-button { margin: 0; }
+.artist-commission-modal-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(39, 39, 39, 0.58); }
+.artist-commission-modal { position: relative; width: min(560px, 100%); max-height: min(85vh, 720px); overflow: auto; padding: 34px 40px; background: #ffffff; box-shadow: 0 16px 55px rgb(0 0 0 / 28%); }
+.artist-commission-modal h2 { margin: 0 36px 12px 0; font-size: 14px; font-weight: 400; }
+.artist-commission-modal h3 { margin: 0px 0 6px; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 20px; font-weight: 400; }
+.artist-commission-modal p { margin: 5px 0; line-height: 1.45; }
+.artist-commission-modal-divider { height: 1px; margin: 20px 0 16px; border: 0; background: rgb(74 74 74 / 18%); }
+.artist-commission-modal-meta { display: flex; align-items: center; gap: 8px; }
+.artist-commission-modal-meta svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.artist-commission-modal .artist-commission-dollar-icon { width: 20px; height: 20px; flex: 0 0 20px; }
+.artist-commission-modal .artist-send-portfolio { margin-top: 18px; }
+.artist-commission-modal-close { position: absolute; top: 10px; right: 14px; border: 0; padding: 0 6px; color: #4a4a4a; background: transparent; cursor: pointer; font-size: 30px; line-height: 1; }
+@media (max-width: 520px) { .artist-commission-modal { padding: 30px 22px; } }
 .artist-send-portfolio { display: inline-flex; align-items: center; gap: 10px; width: auto; margin: 0; font-family: "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); }
 .artist-send-portfolio > span:first-child { width: auto; height: auto; }
 .artist-send-portfolio > span:first-child::before, .artist-send-portfolio > span:first-child::after { display: none; }
