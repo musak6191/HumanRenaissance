@@ -182,7 +182,10 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
       <header className="prompt-header" aria-label="Human Renaissance">
         H
       </header>
-      <h1 className="commissions-title">Commissions</h1>
+      <div className="global-header">
+        <h1 className="commissions-title">Commissions</h1>
+        <p>Here you can view and manage your active commissions and retainers.</p>
+      </div>
 
       <div className="commissioner-current-panels">
         <section className="commission-panel" aria-labelledby="active-commissions-title">

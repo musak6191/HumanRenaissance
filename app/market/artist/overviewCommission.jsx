@@ -99,7 +99,10 @@ export default function OverviewCommissionArtist({
     <main className="prompt-page artist-market-page">
       {navigation}
       <header className="prompt-header" aria-label="Human Renaissance">H</header>
-      <h1 className="commissions-title">Market</h1>
+      <div className="global-header">
+        <h1 className="commissions-title">Market</h1>
+        <p>Here you can view and apply to available commissions.</p>
+      </div>
       {notification && <p className="prompt-status artist-market-notification" role="status">{notification}</p>}
 
       <div className="artist-market-secondary-panels">

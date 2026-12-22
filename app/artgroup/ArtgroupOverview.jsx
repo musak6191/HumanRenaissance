@@ -117,7 +117,10 @@ export default function ArtgroupOverview({
       <header className="prompt-header" aria-label="Human Renaissance">
         H
       </header>
-      <h1 className="chat-overview-title">Join Artgroup</h1>
+      <div className = "global-header">
+        <h1 className="chat-overview-title">Join Artgroup</h1>
+        <p>Join different artgroups, depending on your artstyle.</p>
+      </div>
 
       <section className="chat-panel artgroup-panel" aria-label="Joinable art groups">
         <div className="chat-list" ref={listRef}>
@@ -178,12 +181,12 @@ export default function ArtgroupOverview({
         </div>
       </section>
       <button
-        className="artgroup-create-button"
+        className="new-commission-button"
         type="button"
         aria-label="Create an art group"
         onClick={onCreateArtgroup}
       >
-        +
+        <span aria-hidden="true" />
       </button>
     </main>
   );

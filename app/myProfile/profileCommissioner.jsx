@@ -86,7 +86,10 @@ export default function ProfileCommissioner({ commissionerId, onBack, navigation
     <main className="prompt-page commissioner-profile-page">
       {navigation}
       <header className="prompt-header" aria-label="Human Renaissance">H</header>
-      <h1 className="profile-title">My profile</h1>
+      <div className="global-header">
+        <h1 className="commissions-title">My profile</h1>
+        <p>Here you can view and edit your profile information.</p>
+      </div>
 
       {loading ? (
         <p className="commission-view-message">Loading profile...</p>
@@ -125,10 +128,6 @@ export default function ProfileCommissioner({ commissionerId, onBack, navigation
           </div>
         </form>
       )}
-
-      <button className="commission-back-button profile-back-button" type="button" onClick={onBack} aria-label="Back to commissions">
-        <span aria-hidden="true">←</span>
-      </button>
     </main>
   );
 }

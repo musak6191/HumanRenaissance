@@ -142,7 +142,10 @@ export default function ProfileArtist({ artistId, navigation }) {
     <main className="prompt-page artist-profile-page">
       {navigation}
       <header className="prompt-header" aria-label="Human Renaissance">H</header>
-      <h1 className="profile-title">My profile</h1>
+      <div className="global-header">
+        <h1 className="commissions-title">My profile</h1>
+        <p>Here you can view and edit your profile information.</p>
+      </div>
 
       {loading ? (
         <p className="commission-view-message">Loading profile...</p>

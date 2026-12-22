@@ -379,7 +379,8 @@ export default function ManageArtgroup({
               className="manage-artgroup-commissions"
               aria-labelledby="art-convention-commissions-title"
             >
-              <h2 id="art-convention-commissions-title">Art Convention - Apply to these!</h2>
+              <h2 id="art-convention-commissions-title">Art Convention</h2>
+              <p>These are commissions exclusive to your art group. You can apply to any of them.</p>
               {conventionCommissionsLoading ? (
                 <p className="manage-artgroup-commissions-status">Loading commissions...</p>
               ) : conventionCommissionsError ? (
@@ -425,6 +426,11 @@ export default function ManageArtgroup({
                 {artGroup._count.artists === 1 ? "member" : "members"}
               </span>
             </div>
+
+            <div className="manage-artgroup-members-description">
+              <p>Manage your members here.</p>
+            </div>
+
             {artGroup.artists.length > 0 ? (
               <ol className="manage-artgroup-member-list">
                 {artGroup.artists.map(({ artist }) => {
@@ -458,7 +464,7 @@ export default function ManageArtgroup({
 
           <section className="manage-artgroup-war" aria-labelledby="art-war-title">
             <header className="manage-artgroup-war-heading">
-              <h2 id="art-war-title">Art-war</h2>
+              <h2 id="art-war-title">Art War</h2>
               <p>Challenge another art group to a five-day commission contest.</p>
             </header>
             {warError && <p className="manage-artgroup-war-error" role="alert">{warError}</p>}
@@ -469,11 +475,8 @@ export default function ManageArtgroup({
             ) ? (
               <div className="manage-artgroup-war-chart">
                 <div className="manage-artgroup-war-chart-heading">
-                  <h3>
-                    {warStatus.war.status === "active" ? "War in progress" : "War results"}
-                  </h3>
                   {warStatus.war.status === "active" ? (
-                    <p>{formatTimeRemaining(warStatus.war.endsAt)}</p>
+                    <p><em>War in progress</em> - {formatTimeRemaining(warStatus.war.endsAt)}</p>
                   ) : (
                     <p>
                       {warStatus.war.winnerArtGroupId
@@ -516,15 +519,6 @@ export default function ManageArtgroup({
                     );
                   })}
                 </div>
-                <p className="manage-artgroup-war-dates">
-                  Started <time dateTime={warStatus.war.startedAt}>
-                    {new Date(warStatus.war.startedAt).toLocaleString()}
-                  </time>
-                  {" · "}
-                  Ends <time dateTime={warStatus.war.endsAt}>
-                    {new Date(warStatus.war.endsAt).toLocaleString()}
-                  </time>
-                </p>
                 {warStatus.war.status === "completed" && warStatus.canDeclareWar && (
                   <button
                     className="manage-artgroup-war-secondary"
@@ -609,12 +603,12 @@ export default function ManageArtgroup({
           >
             <header className="manage-artgroup-territorial-heading">
               <div>
-                <h2 id="territorial-art-title">Territorial-Art</h2>
-                <p>Paint over the whole world!</p>
-              </div>
-              <button type="button" onClick={onOpenArtscape}>
+                <h2 id="territorial-art-title">Territorial Art</h2>
+                <p>Draw on the worldmap in your territory, which gets bigger with every commission.</p>
+                <button type="button" onClick={onOpenArtscape}>
                 Open the Artscape
               </button>
+              </div>
             </header>
             <ArtgroupTerritorialArt
               latitude={artGroup.homeLatitude}
@@ -629,7 +623,7 @@ export default function ManageArtgroup({
           >
             <header className="manage-artgroup-retainers-heading">
               <h2 id="manage-artgroup-retainers-title">Retainers</h2>
-              <p>Recurring commissions for this art group.</p>
+              <p>These commissions will run on a regular basis and choose random artists part of this group.</p>
             </header>
             {retainerActionMessage && (
               <p className="manage-artgroup-retainer-success" role="status">

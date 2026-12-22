@@ -143,7 +143,7 @@ export default function AdministrateMembers({ navigation, onBack, onLeftGroup })
         <div className="administrate-members-content">
           <header className="administrate-members-title">
             <h1>Administrate members</h1>
-            <p>{artGroup.artStyle}</p>
+            <p>View, kick and manage members of this art group.</p>
           </header>
 
           {isOwner && isInvitationOnly && (
