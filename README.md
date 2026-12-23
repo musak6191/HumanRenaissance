@@ -267,3 +267,5 @@ This is the final result for the backend folder:
 File                    | % Stmts | % Branch | % Funcs | % Lines | Uncovered Lines
 ------------------------|---------|----------|---------|---------|
 All files               |   83.62 |    76.26 |   86.47 |   84.61 | 
+
+Now I am starting to test the front-end with cypress, which I already set up and wrote the first test. But I am stil expierencing issues.
