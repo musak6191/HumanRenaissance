@@ -31,6 +31,7 @@ const {
     },
     commissionCompletionCredit: {
       createMany: vi.fn(),
+      upsert: vi.fn(),
     },
     commissioner: {
       upsert: vi.fn(),
@@ -41,13 +42,19 @@ const {
     },
     artGroup: {
       findMany: vi.fn(),
+      findUnique: vi.fn(),
     },
     artGroupArtist: {
       findUnique: vi.fn(),
+      findMany: vi.fn(),
     },
     chat: {
       findMany: vi.fn(),
+      upsert: vi.fn(),
     },
+    retainer: { create: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    retainerCycle: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findFirst: vi.fn() },
+    retainerCycleOffer: { create: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
   ensureCommissionChatMock: vi.fn(),
@@ -1118,5 +1125,322 @@ describe("DELETE /commission/:id", () => {
     expect(response.statusCode).toBe(500);
     expect(response.body).toEqual({ message: "Failed to delete commission." });
     consoleSpy.mockRestore();
+  });
+});
+
+describe("commissionService.createRetainer", () => {
+  it("rejects empty and invalid retainer details, then creates a retainer for correct input", async () => {
+    const { createRetainer, CommissionServiceError } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+
+    await expect(createRetainer("commissioner-1", {})).rejects.toMatchObject({
+      name: "CommissionServiceError",
+      status: 400,
+      message: "A prompt is required.",
+    });
+    expect(CommissionServiceError).toBeTypeOf("function");
+
+    await expect(
+      createRetainer("commissioner-1", {
+        prompt: "Portrait",
+        budget: 100,
+        cadence: "DAILY",
+        artGroupId: "group-1",
+      }),
+    ).rejects.toMatchObject({ status: 400, message: "Cadence must be WEEKLY or MONTHLY." });
+
+    prismaMock.artGroup.findUnique.mockResolvedValue({ id: "group-1" });
+    prismaMock.retainer.create.mockResolvedValue({ id: "retainer-1", prompt: "Portrait" });
+    const created = await createRetainer("commissioner-1", {
+      prompt: " Portrait ",
+      budget: 100,
+      cadence: "WEEKLY",
+      artGroupId: "group-1",
+      timeline: "  2 weeks  ",
+    });
+    expect(created).toMatchObject({ id: "retainer-1", prompt: "Portrait", cycles: [] });
+    expect(prismaMock.retainer.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        commissionerId: "commissioner-1",
+        artGroupId: "group-1",
+        prompt: "Portrait",
+        budget: 100,
+        cadence: "WEEKLY",
+        timeline: "2 weeks",
+        nextCycleAt: expect.any(Date),
+      }),
+    });
+  });
+});
+
+describe("commissionService rotateCycle via processDueRetainerCycles", () => {
+  it("expires pending offers, completes the commission, credits the art group, and rotates the cycle", async () => {
+    const { processDueRetainerCycles } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    const now = new Date("2026-06-20T12:00:00.000Z");
+    const cycleEndsAt = new Date("2026-06-10T12:00:00.000Z");
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    prismaMock.retainer.findMany.mockResolvedValue([{ id: "retainer-1" }]);
+    prismaMock.retainer.findUnique.mockResolvedValue({
+      id: "retainer-1", active: true, artGroupId: "group-1", commissionerId: "commissioner-1",
+      prompt: "Portrait", budget: 120, cadence: "WEEKLY", nextCycleAt: cycleEndsAt,
+      cycles: [{ id: "cycle-1", cycleNumber: 1, startsAt: new Date("2026-06-03T12:00:00Z"), endsAt: cycleEndsAt, status: "ACTIVE", currentArtistId: "artist-1", commissionId: "commission-1" }],
+    });
+    prismaMock.commission.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.artGroupArtist.findMany.mockResolvedValue([{ artistId: "artist-2" }]);
+    prismaMock.retainerCycle.create.mockResolvedValue({ id: "cycle-2", endsAt: new Date("2026-06-27T12:00:00Z"), currentArtistId: "artist-2" });
+
+    await processDueRetainerCycles(now);
+
+    expect(prismaMock.retainerCycleOffer.updateMany).toHaveBeenCalledWith({
+      where: { cycleId: "cycle-1", status: "PENDING" },
+      data: { status: "EXPIRED", respondedAt: cycleEndsAt },
+    });
+    expect(prismaMock.commission.updateMany).toHaveBeenCalledWith({
+      where: { id: "commission-1", completedAt: null },
+      data: { completedAt: cycleEndsAt },
+    });
+    expect(prismaMock.commissionCompletionCredit.upsert).toHaveBeenCalledWith({
+      where: { commissionId_artGroupId: { commissionId: "commission-1", artGroupId: "group-1" } },
+      create: { commissionId: "commission-1", artGroupId: "group-1" },
+      update: {},
+    });
+    expect(prismaMock.retainerCycle.updateMany).toHaveBeenCalledWith({
+      where: { id: "cycle-1", status: { in: ["OFFERING", "ACTIVE", "NO_ARTISTS"] } },
+      data: { status: "ROTATED" },
+    });
+  });
+});
+
+describe("commissionService assignNextArtist via respondToRetainerOffer", () => {
+  it("offers the next not-yet-offered artist after a decline", async () => {
+    const { respondToRetainerOffer } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    prismaMock.retainerCycle.findFirst.mockResolvedValue({
+      id: "cycle-1", status: "OFFERING", endsAt: new Date("2099-01-01T00:00:00Z"), currentArtistId: "artist-1",
+      retainer: { active: true, approvedAt: new Date(), artGroupId: "group-1", commissionerId: "commissioner-1", prompt: "Portrait", budget: 120, timeline: null },
+    });
+    prismaMock.retainerCycleOffer.findUnique.mockResolvedValue({ id: "offer-1", status: "PENDING" });
+    prismaMock.retainerCycleOffer.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.artGroupArtist.findUnique.mockResolvedValue({ artistId: "artist-1" });
+    prismaMock.artGroupArtist.findMany.mockResolvedValue([{ artistId: "artist-1" }, { artistId: "artist-2" }]);
+    prismaMock.retainerCycleOffer.findMany.mockResolvedValue([{ artistId: "artist-1" }]);
+    prismaMock.retainerCycleOffer.create.mockResolvedValue({});
+    prismaMock.retainerCycle.update.mockResolvedValue({});
+
+    const result = await respondToRetainerOffer("retainer-1", "cycle-1", "artist-1", "decline");
+
+    expect(result).toMatchObject({ outcome: "declined", cycleId: "cycle-1", status: "OFFERING", currentArtistId: "artist-2" });
+    expect(prismaMock.retainerCycleOffer.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ cycleId: "cycle-1", artistId: "artist-2", status: "PENDING" }),
+    });
+    expect(prismaMock.retainerCycle.update).toHaveBeenCalledWith({
+      where: { id: "cycle-1" }, data: { currentArtistId: "artist-2" },
+    });
+  });
+
+  it("marks the cycle NO_ARTISTS when every group member already received an offer", async () => {
+    const { respondToRetainerOffer } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    prismaMock.retainerCycle.findFirst.mockResolvedValue({
+      id: "cycle-1", status: "OFFERING", endsAt: new Date("2099-01-01T00:00:00Z"), currentArtistId: "artist-1",
+      retainer: { active: true, approvedAt: new Date(), artGroupId: "group-1" },
+    });
+    prismaMock.retainerCycleOffer.findUnique.mockResolvedValue({ id: "offer-1", status: "PENDING" });
+    prismaMock.retainerCycleOffer.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.artGroupArtist.findUnique.mockResolvedValue({ artistId: "artist-1" });
+    prismaMock.artGroupArtist.findMany.mockResolvedValue([{ artistId: "artist-1" }]);
+    prismaMock.retainerCycleOffer.findMany.mockResolvedValue([{ artistId: "artist-1" }]);
+    prismaMock.retainerCycle.update.mockResolvedValue({});
+
+    const result = await respondToRetainerOffer("retainer-1", "cycle-1", "artist-1", "decline");
+
+    expect(result).toEqual({ outcome: "declined", cycleId: "cycle-1", status: "NO_ARTISTS", currentArtistId: null });
+    expect(prismaMock.retainerCycle.update).toHaveBeenCalledWith({
+      where: { id: "cycle-1" }, data: { status: "NO_ARTISTS", currentArtistId: null },
+    });
+    expect(prismaMock.retainerCycleOffer.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("commissionService.approveRetainer", () => {
+  it("rejects missing, inactive, already-approved, and concurrently approved retainers", async () => {
+    const { approveRetainer } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+
+    prismaMock.retainer.findFirst.mockResolvedValue(null);
+    await expect(approveRetainer("owner-1", "missing")).rejects.toMatchObject({ status: 404 });
+    prismaMock.retainer.findFirst.mockResolvedValue({ id: "r1", active: false, cycles: [] });
+    await expect(approveRetainer("owner-1", "r1")).rejects.toMatchObject({ status: 409, message: "This retainer is inactive." });
+    prismaMock.retainer.findFirst.mockResolvedValue({ id: "r1", active: true, approvedAt: new Date(), cycles: [] });
+    await expect(approveRetainer("owner-1", "r1")).rejects.toMatchObject({ status: 409, message: "This retainer has already been approved." });
+    prismaMock.retainer.findFirst.mockResolvedValue({ id: "r1", active: true, approvedAt: null, cycles: [] });
+    prismaMock.retainer.updateMany.mockResolvedValue({ count: 0 });
+    await expect(approveRetainer("owner-1", "r1")).rejects.toMatchObject({ status: 409, message: "This retainer has already been approved." });
+  });
+
+  it("approves a retainer, creates its first cycle, and offers it to a group artist", async () => {
+    const { approveRetainer } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    prismaMock.retainer.findFirst.mockResolvedValue({
+      id: "r1", active: true, approvedAt: null, artGroupId: "group-1", cadence: "WEEKLY", cycles: [],
+    });
+    prismaMock.retainer.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.artGroupArtist.findMany.mockResolvedValue([{ artistId: "artist-1" }]);
+    prismaMock.retainerCycle.create.mockResolvedValue({ id: "cycle-1", endsAt: new Date("2099-01-01T00:00:00Z"), status: "OFFERING", currentArtistId: "artist-1" });
+    prismaMock.retainerCycleOffer.create.mockResolvedValue({ id: "offer-1" });
+    prismaMock.retainer.update.mockResolvedValue({ id: "r1", active: true, approvedAt: new Date() });
+
+    const approved = await approveRetainer("owner-1", "r1");
+
+    expect(approved).toMatchObject({ id: "r1", cycles: [{ id: "cycle-1", status: "OFFERING", currentArtistId: "artist-1" }] });
+    expect(prismaMock.retainerCycleOffer.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ cycleId: "cycle-1", artistId: "artist-1", status: "PENDING" }),
+    });
+    expect(prismaMock.retainer.update).toHaveBeenCalledWith({
+      where: { id: "r1" }, data: { nextCycleAt: new Date("2099-01-01T00:00:00Z") },
+    });
+  });
+});
+
+describe("commissionService.listCommissionerRetainers", () => {
+  it("returns the commissioner's retainers with art-group and cycle details", async () => {
+    const { listCommissionerRetainers } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    const retainers = [{ id: "retainer-1", commissionerId: "commissioner-1", cycles: [] }];
+    prismaMock.retainer.findMany.mockResolvedValue(retainers);
+
+    const result = await listCommissionerRetainers("commissioner-1");
+
+    expect(result).toBe(retainers);
+    expect(prismaMock.retainer.findMany).toHaveBeenCalledWith({
+      where: { commissionerId: "commissioner-1" },
+      include: {
+        artGroup: { select: { id: true, artStyle: true } },
+        cycles: expect.objectContaining({
+          orderBy: { cycleNumber: "desc" },
+          take: 10,
+          include: expect.objectContaining({
+            currentArtist: { select: { id: true, surname: true, familyName: true } },
+            offers: expect.objectContaining({ orderBy: { offeredAt: "asc" } }),
+          }),
+        }),
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  });
+
+  it("returns an empty list when no retainers are found", async () => {
+    const { listCommissionerRetainers } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.retainer.findMany.mockResolvedValue([]);
+
+    await expect(listCommissionerRetainers("commissioner-1")).resolves.toEqual([]);
+  });
+});
+
+describe("commissionService listArtGroupRetainers and listPendingRetainerOffers", () => {
+  it("returns empty results when the artist has no group or no pending offers", async () => {
+    const { listArtGroupRetainers, listPendingRetainerOffers } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.artGroupArtist.findUnique.mockResolvedValue(null);
+    await expect(listArtGroupRetainers("artist-1")).resolves.toEqual([]);
+    expect(prismaMock.retainer.findMany).not.toHaveBeenCalled();
+    prismaMock.retainerCycleOffer.findMany.mockResolvedValue([]);
+    await expect(listPendingRetainerOffers("artist-1")).resolves.toEqual([]);
+  });
+
+  it("queries group retainers and pending offers for correct artist input", async () => {
+    const { listArtGroupRetainers, listPendingRetainerOffers } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.artGroupArtist.findUnique.mockResolvedValue({ artGroupId: "group-1" });
+    prismaMock.retainer.findMany.mockResolvedValue([{ id: "retainer-1" }]);
+    prismaMock.retainerCycleOffer.findMany.mockResolvedValue([{ id: "offer-1" }]);
+    await expect(listArtGroupRetainers("artist-1")).resolves.toEqual([{ id: "retainer-1" }]);
+    expect(prismaMock.retainer.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { artGroupId: "group-1", active: true } }));
+    await expect(listPendingRetainerOffers("artist-1")).resolves.toEqual([{ id: "offer-1" }]);
+    expect(prismaMock.retainerCycleOffer.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ artistId: "artist-1", status: "PENDING" }) }));
+  });
+
+  it("propagates wrong/malformed artist lookup failures", async () => {
+    const { listArtGroupRetainers, listPendingRetainerOffers } = await vi.importActual(
+      "../../server/services/commissionService.js",
+    );
+    prismaMock.artGroupArtist.findUnique.mockRejectedValue(new Error("bad artist lookup"));
+    await expect(listArtGroupRetainers("")).rejects.toThrow("bad artist lookup");
+    prismaMock.retainerCycleOffer.findMany.mockRejectedValue(new Error("bad offer lookup"));
+    await expect(listPendingRetainerOffers("")).rejects.toThrow("bad offer lookup");
+  });
+});
+
+describe("commissionService.updateRetainer", () => {
+  it("rejects empty and invalid changes, then updates valid changes", async () => {
+    const { updateRetainer } = await vi.importActual("../../server/services/commissionService.js");
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    await expect(updateRetainer("commissioner-1", "r1", {})).rejects.toMatchObject({ status: 400 });
+    await expect(updateRetainer("commissioner-1", "r1", { budget: -1 })).rejects.toMatchObject({ status: 400, message: "A valid gage is required." });
+    prismaMock.retainer.findFirst.mockResolvedValue({ id: "r1", active: true, cycles: [] });
+    prismaMock.retainer.update.mockResolvedValue({ id: "r1", prompt: "Updated", budget: 200 });
+    await expect(updateRetainer("commissioner-1", "r1", { prompt: " Updated ", budget: 200 })).resolves.toEqual({ id: "r1", prompt: "Updated", budget: 200 });
+    expect(prismaMock.retainer.update).toHaveBeenCalledWith({ where: { id: "r1" }, data: { prompt: "Updated", budget: 200 } });
+  });
+
+  it("returns not found for an empty/nonexistent retainer", async () => {
+    const { updateRetainer } = await vi.importActual("../../server/services/commissionService.js");
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    prismaMock.retainer.findFirst.mockResolvedValue(null);
+    await expect(updateRetainer("commissioner-1", "", { active: false })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("commissionService.cancelRetainer", () => {
+  it("handles empty and unauthorized inputs, and cancels an active retainer", async () => {
+    const { cancelRetainer } = await vi.importActual("../../server/services/commissionService.js");
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    prismaMock.retainer.findUnique.mockResolvedValue(null);
+    await expect(cancelRetainer("commissioner-1", "")).rejects.toMatchObject({ status: 404 });
+    prismaMock.retainer.findUnique.mockResolvedValue({ id: "r1", commissionerId: "other", active: true, artGroup: { ownerId: "owner" }, cycles: [] });
+    await expect(cancelRetainer("stranger", "r1")).rejects.toMatchObject({ status: 403 });
+    prismaMock.retainer.findUnique.mockResolvedValue({ id: "r1", commissionerId: "commissioner-1", active: true, artGroup: { ownerId: "owner" }, cycles: [{ id: "cycle-1", status: "OFFERING" }] });
+    prismaMock.retainer.update.mockResolvedValue({});
+    prismaMock.retainerCycleOffer.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.retainerCycle.updateMany.mockResolvedValue({ count: 1 });
+    await expect(cancelRetainer("commissioner-1", "r1")).resolves.toMatchObject({ id: "r1", active: false });
+    expect(prismaMock.retainerCycleOffer.updateMany).toHaveBeenCalled();
+    expect(prismaMock.retainerCycle.updateMany).toHaveBeenCalled();
+  });
+});
+
+describe("commissionService.respondToRetainerOffer", () => {
+  it("rejects empty/invalid decisions and unavailable offers, and accepts a valid offer", async () => {
+    const { respondToRetainerOffer } = await vi.importActual("../../server/services/commissionService.js");
+    prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock));
+    await expect(respondToRetainerOffer("", "", "", "")).rejects.toMatchObject({ status: 400 });
+    prismaMock.retainerCycle.findFirst.mockResolvedValue(null);
+    await expect(respondToRetainerOffer("r1", "missing", "artist-1", "accept")).rejects.toMatchObject({ status: 404 });
+    prismaMock.retainerCycle.findFirst.mockResolvedValue({ id: "cycle-1", status: "OFFERING", endsAt: new Date("2099-01-01"), currentArtistId: "artist-1", retainer: { active: true, approvedAt: new Date(), artGroupId: "group-1", commissionerId: "commissioner-1", prompt: "Portrait", budget: 100, timeline: null } });
+    prismaMock.retainerCycleOffer.findUnique.mockResolvedValue({ id: "offer-1", status: "PENDING" });
+    prismaMock.retainerCycleOffer.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.artGroupArtist.findUnique.mockResolvedValue({ artistId: "artist-1" });
+    prismaMock.commission.create.mockResolvedValue({ id: "commission-1" });
+    prismaMock.chat.upsert.mockResolvedValue({ id: "chat-1" });
+    prismaMock.retainerCycle.update.mockResolvedValue({});
+    await expect(respondToRetainerOffer("r1", "cycle-1", "artist-1", "accept")).resolves.toMatchObject({ outcome: "accepted", commission: { id: "commission-1" } });
+    expect(prismaMock.chat.upsert).toHaveBeenCalledOnce();
   });
 });

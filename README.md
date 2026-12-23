@@ -255,3 +255,7 @@ By cutting some of the earlier features, the burger menu became more obsolete. S
 The now cleverer solution is a side menu, which stays open until the artist closes it. It carries three entries right now.
 
 23_12_2026 I just finished the UI polish. Just going over every page and working on the flaws I catch. Which mostly consisted of the lack of graphical displays, so I implemented more icons, re-wrote and added text to make it all more clearer and intuitive. I can now work further on the unit tests.
+
+## Back to unit testing 23_12_2026
+
+I rewrote the vitest config, so the command 'npx vitest run' only tests the backend.

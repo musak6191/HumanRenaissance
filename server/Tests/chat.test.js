@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { models, service } = vi.hoisted(() => ({
-  models: { chat: {}, message: {}, chatRead: {} },
+  models: { chat: {}, message: {}, chatRead: {}, priceOfferResponse: {}, commission: {}, $transaction: vi.fn() },
   service: {
     createChatMessage: vi.fn(),
     respondToPriceOffer: vi.fn(),
@@ -21,6 +21,7 @@ vi.mock("../services/chatService.js", () => ({
   respondToPriceOffer: (...args) => service.respondToPriceOffer(...args),
 }));
 vi.mock("../socket.js", () => ({ broadcastChatEvent: (...args) => service.broadcastChatEvent(...args) }));
+vi.mock("../services/webPushService.js", () => ({ sendChatMessagePushNotifications: vi.fn().mockResolvedValue(undefined) }));
 
 import router from "../routes/chat.js";
 import { ChatServiceError } from "../services/chatService.js";
@@ -51,7 +52,11 @@ const commissioner = { userId: "commissioner-1", accountType: "commissioner" };
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  for (const model of Object.values(models)) for (const key of Object.keys(model)) delete model[key];
+  for (const model of Object.values(models)) {
+    if (model && typeof model === "object") {
+      for (const key of Object.keys(model)) delete model[key];
+    }
+  }
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -165,5 +170,35 @@ describe("read state and chat message actions", () => {
     const offer = await run(route("post", "/chat/:id/message/:messageId/offer-response"), { user: commissioner, params: { id: "chat-1", messageId: "message-1" }, body: { response: "accepted" } });
     expect(offer.statusCode).toBe(500);
     expect(offer.body).toEqual({ message: "Failed to respond to price offer." });
+  });
+});
+
+describe("chatService unit cases", () => {
+  it("rejects empty and invalid messages, and creates a valid participant message", async () => {
+    const { createChatMessage, ChatServiceError } = await vi.importActual("../services/chatService.js");
+    models.$transaction.mockImplementation((callback) => callback(models));
+    models.chat.findFirst = vi.fn().mockResolvedValue({ commission: { commissionerId: "commissioner-1", artists: [{ artistId: "artist-1" }] } });
+    await expect(createChatMessage("chat-1", artist, { senderId: "artist-1", senderType: "artist", type: "text" })).rejects.toMatchObject({ status: 400 });
+    await expect(createChatMessage("chat-1", artist, { senderId: "someone-else", senderType: "artist", type: "text", content: "hi" })).rejects.toMatchObject({ status: 403 });
+    expect(ChatServiceError).toBeTypeOf("function");
+
+    models.message.create = vi.fn().mockResolvedValue({ id: "message-1", type: "text", content: "hello" });
+    models.chat.update = vi.fn().mockResolvedValue({ id: "chat-1" });
+    const result = await createChatMessage("chat-1", artist, { senderId: "artist-1", senderType: "artist", type: "text", content: " hello " });
+    expect(result).toEqual({ id: "message-1", type: "text", content: "hello" });
+    expect(models.message.create).toHaveBeenCalledWith({ data: expect.objectContaining({ chatId: "chat-1", content: "hello" }), include: { offerResponses: { select: { participantId: true, response: true } } } });
+  });
+
+  it("rejects invalid price-offer responses and stores a correct acceptance", async () => {
+    const { respondToPriceOffer } = await vi.importActual("../services/chatService.js");
+    models.$transaction.mockImplementation((callback) => callback(models));
+    await expect(respondToPriceOffer("chat-1", "offer-1", artist, "maybe")).rejects.toMatchObject({ status: 400 });
+    models.chat.findFirst = vi.fn().mockResolvedValue({ commission: { id: "commission-1", budget: 50, commissionerId: "commissioner-1", artists: [{ artistId: "artist-1" }] } });
+    models.message.findFirst = vi.fn().mockResolvedValue({ id: "offer-1", senderId: "commissioner-1", content: "125", offerStatus: "pending", offerResponses: [] });
+    models.priceOfferResponse.create = vi.fn().mockResolvedValue({});
+    models.commission.update = vi.fn().mockResolvedValue({});
+    models.message.update = vi.fn().mockResolvedValue({ id: "offer-1", offerStatus: "accepted" });
+    await expect(respondToPriceOffer("chat-1", "offer-1", artist, "accepted")).resolves.toEqual({ message: { id: "offer-1", offerStatus: "accepted" }, commissionBudget: 125 });
+    expect(models.commission.update).toHaveBeenCalledWith({ where: { id: "commission-1" }, data: { budget: 125 } });
   });
 });
