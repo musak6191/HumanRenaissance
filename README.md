@@ -253,3 +253,5 @@ So the app doesn´t look and feel right quite yet, so I am working on UX changes
 
 By cutting some of the earlier features, the burger menu became more obsolete. So now I am cutting it, because it costs the user one click more for something we can solve cleverer.
 The now cleverer solution is a side menu, which stays open until the artist closes it. It carries three entries right now.
+
+23_12_2026 I just finished the UI polish. Just going over every page and working on the flaws I catch. Which mostly consisted of the lack of graphical displays, so I implemented more icons, re-wrote and added text to make it all more clearer and intuitive. I can now work further on the unit tests.

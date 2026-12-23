@@ -556,7 +556,7 @@ export default function Chat({
   ];
   const otherParticipants = participants.filter((participant) => participant.id !== user?.id);
   const participantNames = otherParticipants.map(getParticipantName).join(", ");
-  const isGroupChat = commission.fusionCommission || commission.artists.length > 1;
+  const isGroupChat = otherParticipants.length > 1;
   const participantById = new Map(
     participants.map((participant) => [participant.id, getParticipantName(participant)]),
   );
@@ -575,6 +575,19 @@ export default function Chat({
         >
           <span aria-hidden="true">‹</span>
         </button>}
+        <span className="chat-participant-icon" aria-hidden="true">
+          {isGroupChat ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="9" cy="8" r="3" />
+              <path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a4.5 4.5 0 0 1 3 4.2V20" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20v-1a7 7 0 0 1 14 0v1" />
+            </svg>
+          )}
+        </span>
         <h1>{participantNames || "Commission participants"}</h1>
         <div className="chat-call-actions">
           <button type="button" aria-label="Start a video call" onClick={() => onStartCall("video")}>
@@ -648,10 +661,15 @@ export default function Chat({
           <button
             className="chat-media-button"
             type="button"
+            aria-label="Attach an image"
             onClick={() => mediaInputRef.current?.click()}
             disabled={sending || !socketJoined}
           >
-            Media
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <circle cx="8.5" cy="9" r="1.5" />
+              <path d="m21 15-4.5-4.5L8 19" />
+            </svg>
           </button>
           <input
             ref={mediaInputRef}

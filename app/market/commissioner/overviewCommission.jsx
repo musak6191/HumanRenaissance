@@ -7,7 +7,14 @@ function getArtistName(artist) {
   return [artist.familyName, artist.surname].filter(Boolean).join(" ") || "Artist";
 }
 
-function CommissionList({ commissions, emptyMessage, onSelect }) {
+function CommissionList({
+  commissions,
+  emptyMessage,
+  onSelect,
+  showUnread,
+  showArtistCount,
+  showGage,
+}) {
   if (commissions.length === 0) {
     return <p className="commission-item">{emptyMessage}</p>;
   }
@@ -20,12 +27,35 @@ function CommissionList({ commissions, emptyMessage, onSelect }) {
       onClick={() => onSelect(commission.id, commission.started)}
     >
       <p>{commission.prompt}</p>
-      {commission.hasUnreadMessages && (
-        <span className="commission-unread-indicator">New messages</span>
+      {showUnread && commission.hasUnreadMessages && (
+        <span
+          className="commission-unread-indicator"
+          aria-label="New messages"
+          role="img"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 11a8 8 0 0 1-8 8H7l-3 2v-5a8 8 0 1 1 16-5Z" />
+          </svg>
+        </span>
       )}
-      <span>
-        {Array.isArray(commission.artistIds) ? commission.artistIds.length : 0} assigned artists
-      </span>
+      {showArtistCount && (
+        <span className="commission-artist-count">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20v-1a7 7 0 0 1 14 0v1" />
+          </svg>
+          : {Array.isArray(commission.artistIds) ? commission.artistIds.length : 0}
+        </span>
+      )}
+      {showGage && (
+        <span className="commission-gage">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M15.5 8.5c-.7-.8-1.6-1.2-3-1.2-1.7 0-2.8.8-2.8 2s1.1 1.8 2.8 2.2 2.8 1 2.8 2.2-1.1 2-2.8 2c-1.4 0-2.5-.5-3.2-1.4M12.5 5.5v13" />
+          </svg>
+          : {commission.budget ?? "Not specified"} €
+        </span>
+      )}
     </button>
   ));
 }
@@ -204,6 +234,8 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
                 commissions={activeCommissions}
                 emptyMessage="No active commissions."
                 onSelect={onSelectCommission}
+                showUnread
+                showGage
               />
             )}
           </div>
@@ -236,13 +268,16 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
                 >
                   <p>{retainer.prompt}</p>
                   <span>
-                    {retainer.artGroup?.artStyle || "Art group"} · {retainer.budget} per
-                    commission · {retainer.cadence === "WEEKLY" ? "Weekly" : "Monthly"}
+                    "{retainer.artGroup?.artStyle || "Art group"}" · <svg className="retainer-meta-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M15.5 8.5c-.7-.8-1.6-1.2-3-1.2-1.7 0-2.8.8-2.8 2s1.1 1.8 2.8 2.2 2.8 1 2.8 2.2-1.1 2-2.8 2c-1.4 0-2.5-.5-3.2-1.4M12.5 5.5v13" />
+                    </svg>: {retainer.budget} € {retainer.cadence === "WEEKLY" ? "weekly" : "monthly"}
                   </span>
                   <span>
-                    {retainer.approvedAt
-                      ? "Approved by the art-group owner"
-                      : "Awaiting art-group owner approval"}
+                    <svg className="retainer-meta-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m5 12 4 4L19 6" />
+                        </svg>:
+                    {retainer.approvedAt ? " Approved" : " Awaiting approval"}
                   </span>
                 </button>
               ))
@@ -267,6 +302,7 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
               commissions={displayedCommissions}
               emptyMessage="No displayed commissions."
               onSelect={onSelectCommission}
+              showArtistCount
             />
           )}
         </div>
@@ -301,25 +337,37 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
             >
               ×
             </button>
-            <p>Retainer details</p>
-            <h2 id="commissioner-retainer-title">
-              {selectedRetainer.artGroup?.artStyle || "Retainer"}
-            </h2>
-            <p className="retainer-details-prompt">{selectedRetainer.prompt}</p>
-            <p>
-              Approval:{" "}
+            <p className="retainer-details-section-label">Retainer details</p>
+            <h3 className="retainer-details-title" id="commissioner-retainer-title">
+              "{selectedRetainer.prompt}"
+            </h3>
+            <p className="artist-commission-modal-meta retainer-details-artgroup">Artgroup: {selectedRetainer.artGroup?.artStyle || "Retainer"}</p>
+            <p className="artist-commission-modal-meta">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
               {selectedRetainer.approvedAt
-                ? `Approved ${new Date(selectedRetainer.approvedAt).toLocaleDateString()}`
-                : "Waiting for the art-group owner"}
+                ? `: Approved ${new Date(selectedRetainer.approvedAt).toLocaleDateString()}`
+                : ": Waiting for the art-group owner"}
             </p>
-            <p>Gage per commission: {selectedRetainer.budget}</p>
-            <p>
+            <p className="artist-commission-modal-meta">
+              <svg className="artist-commission-dollar-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M15.5 8.5c-.7-.8-1.6-1.2-3-1.2-1.7 0-2.8.8-2.8 2s1.1 1.8 2.8 2.2 2.8 1 2.8 2.2-1.1 2-2.8 2c-1.4 0-2.5-.5-3.2-1.4M12.5 5.5v13" />
+              </svg>
+              : {selectedRetainer.budget} € per commission
+            </p>
+            <p className="artist-commission-modal-meta retainer-details-cadence">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
               New commission every{" "}
               {selectedRetainer.cadence === "WEEKLY" ? "week" : "month"}
             </p>
-            {selectedRetainer.timeline && <p>Timeline: {selectedRetainer.timeline}</p>}
+            {selectedRetainer.timeline && <p className="artist-commission-modal-meta">Timeline: {selectedRetainer.timeline}</p>}
 
-            <h3>Current cycle</h3>
+            <p className="retainer-details-section-label">Current cycle</p>
             {!currentCycle ? (
               <p>No cycle has started yet.</p>
             ) : (

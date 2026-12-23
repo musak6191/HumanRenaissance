@@ -68,10 +68,19 @@ body { margin: 0; }
 .commission-item-button:focus-visible { outline: 2px solid #ff8800; outline-offset: -2px; }
 .commission-item p { margin: 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; letter-spacing: var(--serif-letter-spacing); line-height: 1.15;border-bottom: 1px solid rgb(74 74 74 / 12%); }
 .commission-item span { display: block; margin-top: 10px; font-size: 16px; color: rgb(128 128 128 / 50%); letter-spacing: var(--sans-letter-spacing) }
-.commission-item .commission-unread-indicator { width: fit-content; margin-top: 8px; color: #ff8800; font-size: 14px; font-weight: 700; }
-.commissioner-current-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; width: min(980px, calc(100% - 40px)); margin: 0 auto 13px; }
+.commission-item .commission-item-meta { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.commission-item .commission-item-meta span { margin-top: 0; }
+.commission-item .commission-unread-indicator, .commission-item .commission-artist-count, .commission-item .commission-gage { display: flex; align-items: center; gap: 7px; width: fit-content; margin-top: 10px; color: rgb(128 128 128 / 65%); font-size: 16px; }
+.commission-item .commission-item-meta .commission-unread-indicator, .commission-item .commission-item-meta .commission-artist-count, .commission-item .commission-item-meta .commission-gage { margin-top: 0; }
+.commission-item .commission-unread-indicator { color: #ff8800; }
+.commission-item .commission-unread-indicator svg { width: 21px; height: 21px; }
+.commission-item .commission-artist-count svg { width: 21px; height: 21px; }
+.commission-item .commission-gage svg { width: 21px; height: 21px; }
+.commission-item .commission-unread-indicator + .commission-gage { border-left: 1px solid rgb(74 74 74 / 25%); padding-left: 14px; }
+.commissioner-current-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; width: min(780px, calc(100% - 40px)); margin: 0 auto 13px; }
 .commissioner-current-panels .commission-panel { width: 100%; margin: 0; }
-.retainer-list-item { min-height: 110px; padding-left: 22px; }
+.retainer-list-item { min-height: 110px; padding-left: 60px; }
+.retainer-list-item .retainer-meta-icon { display: inline-block; width: 18px; height: 18px; margin: 0 5px 0 0; vertical-align: -4px; }
 .commissioner-retainer-dialog h3 { margin: 22px 0 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 20px; font-weight: 400; }
 .commissioner-retainer-offers { margin: 8px 0 0; padding-left: 22px; font-size: 14px; }
 .commissioner-retainer-offers li { margin-top: 4px; }
@@ -152,6 +161,8 @@ body { margin: 0; }
 .profile-actions { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 40px; }
 .chat-conversation-page { min-height: 100vh; padding-bottom: 24px; }
 .chat-conversation-toolbar { display: flex; align-items: center; gap: 12px; width: min(780px, calc(100% - 40px)); min-height: 42px; margin: 20px auto 8px; }
+.chat-participant-icon { display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; color: #4a4a4a; }
+.chat-participant-icon svg { width: 100%; height: 100%; }
 .chat-back-button { flex: 0 0 32px; width: 32px; height: 36px; border: 0; padding: 0; color: #ff8800; background: transparent; cursor: pointer; font-size: 40px; line-height: 30px; }
 .chat-back-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
 .chat-conversation-toolbar h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
@@ -195,7 +206,8 @@ body { margin: 0; }
 .chat-offer-response-actions button:disabled { cursor: wait; opacity: .55; }
 .chat-offer-response-actions button:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
 .chat-composer { display: flex; flex: 0 0 57px; align-items: center; gap: 12px; border-top: 1px solid rgb(74 74 74 / 25%); padding: 6px 18px 6px 25px; }
-.chat-media-button { flex: 0 0 auto; border: 1px solid rgb(74 74 74 / 50%); padding: 5px 12px; color: #4a4a4a; background: transparent; cursor: pointer; font-size: 13px; }
+.chat-media-button { flex: 0 0 auto; padding: 0px 0px; color: #4a4a4a; background: transparent; cursor: pointer; font-size: 13px; }
+.chat-media-button svg { display: block; width: 25px; height: 25px; }
 .chat-media-button:disabled { cursor: wait; opacity: .5; }
 .chat-media-button:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
 .chat-composer input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; color: #4a4a4a; background: transparent; outline: none; font-family: "Source Serif 4", serif; font-size: 23px; }
@@ -446,6 +458,12 @@ body { margin: 0; }
 .retainer-details-dialog > p:first-of-type { margin: 0 0 8px; color: #777; font-size: 13px; text-transform: uppercase; }
 .retainer-details-dialog h2 { margin: 0 30px 16px 0; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 28px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); }
 .retainer-details-dialog p { margin: 10px 0 0; font-size: 15px; }
+.commissioner-retainer-dialog .artist-commission-modal-meta { display: flex; align-items: center; gap: 8px; }
+.commissioner-retainer-dialog .artist-commission-modal-meta svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.commissioner-retainer-dialog .artist-commission-modal-meta .artist-commission-dollar-icon { width: 20px; height: 20px; flex-basis: 20px; }
+.commissioner-retainer-dialog .retainer-details-section-label { margin-top: 20px; color: rgb(74 74 74 / 50%); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.commissioner-retainer-dialog .retainer-details-title { margin: 0 0 16px; color: #4a4a4a; font-family: "Source Serif Pro", "Source Serif 4", serif; font-size: 25px; font-weight: 400; letter-spacing: var(--serif-letter-spacing); line-height: 1.15; }
+.commissioner-retainer-dialog .retainer-details-artgroup, .commissioner-retainer-dialog .retainer-details-cadence { padding-bottom: 12px; border-bottom: 1px solid rgb(74 74 74 / 16%); }
 .retainer-details-dialog .retainer-details-prompt { margin-top: 0; font-size: 17px; line-height: 1.5; white-space: pre-wrap; }
 .retainer-details-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; color: #4a4a4a; background: transparent; cursor: pointer; font-size: 28px; line-height: 1; }
 .retainer-details-close:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
@@ -636,6 +654,8 @@ body { margin: 0; }
 @media (max-width: 560px) {
   .artist-profile-name-fields { grid-template-columns: minmax(0, 1fr); }
   .artist-profile-carousel { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .view-commission-page .portfolio-carousel { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .view-commission-page .artist-carousel { justify-content: flex-start; overflow-x: auto; overflow-y: hidden; }
 }
 .artist-profile-remove { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border: 0; color: #fff; background: rgb(74 74 74 / 75%); cursor: pointer; font-size: 23px; line-height: 1; }
 .artist-profile-upload { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; color: #ff8800; cursor: pointer; font-size: 16px; }
