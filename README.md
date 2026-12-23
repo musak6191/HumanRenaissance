@@ -13,6 +13,8 @@ Backend: Express (Port 3000)
 
 Security: bcrypt for password hash, Session-JWT with HttpOnly cookies. Resource queries are scoped to the authenticated `req.user.userId`, and the frontend uses `authFetch` for credentialed requests.
 
+Testing: Vitest for unit tests ('npx vitest run')
+
 Database: SQLite via Prisma ORM
 
 Ressources: Artist, Commissioner, Commission, Artgroups, Artboard, Chats, Calls
@@ -259,3 +261,9 @@ The now cleverer solution is a side menu, which stays open until the artist clos
 ## Back to unit testing 23_12_2026
 
 I rewrote the vitest config, so the command 'npx vitest run' only tests the backend.
+
+This is the final result for the backend folder:
+
+File                    | % Stmts | % Branch | % Funcs | % Lines | Uncovered Lines
+------------------------|---------|----------|---------|---------|
+All files               |   83.62 |    76.26 |   86.47 |   84.61 | 
