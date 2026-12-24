@@ -2,6 +2,8 @@ import "dotenv/config";
 import cors from "cors";
 import express from "express";
 import { createServer } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import "./authConfig.js";
 import authRouter from "./routes/auth.js";
 import artistRouter from "./routes/artist.js";
@@ -17,9 +19,14 @@ import { processDueRetainerCycles } from "./services/commissionService.js";
 import { initializeChatSockets } from "./socket.js";
 
 const app = express();
+const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
+const staticBuildDirectory = path.resolve(serverDirectory, "../out");
 const port = process.env.PORT || 3000;
 const artWarSettlementIntervalMs = 5 * 60 * 60 * 1000;
 const retainerCycleCheckIntervalMs = 5 * 60 * 60 * 1000;
+
+// Apache terminates the public connection; trust its forwarded host/protocol/IP headers.
+app.set("trust proxy", 1);
 const settleExpiredArtWars = () =>
   settleExpiredWars().catch((error) =>
     console.error("Failed to settle expired Art-wars.", error),
@@ -59,6 +66,33 @@ app.use("/api", artistRouter);
 app.use("/api", artscapeRouter);
 app.use("/api", artGroupRouter);
 app.use("/api", chatRouter);
+
+// Keep unknown API URLs inside the API namespace; never let the SPA swallow them.
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+// Static export output (configured by Next as `out`); hashed assets can be cached safely.
+app.use(
+  express.static(staticBuildDirectory, {
+    setHeaders(res, filePath) {
+      const relativePath = path.relative(staticBuildDirectory, filePath);
+      const pathSegments = relativePath.split(path.sep);
+      if (pathSegments[0] === "_next" && pathSegments[1] === "static") {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      }
+    },
+  }),
+);
+
+// SPA fallback: no-cache the entry document so deployments are picked up immediately.
+const indexFile = path.join(staticBuildDirectory, "index.html");
+app.get("*", (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.sendFile(indexFile, (error) => {
+    if (error) next(error);
+  });
+});
 
 const httpServer = createServer(app);
 initializeChatSockets(httpServer);
