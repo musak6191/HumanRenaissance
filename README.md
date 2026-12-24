@@ -269,3 +269,7 @@ File                    | % Stmts | % Branch | % Funcs | % Lines | Uncovered Lin
 All files               |   83.62 |    76.26 |   86.47 |   84.61 | 
 
 Now I am starting to test the front-end with cypress, which I already set up and wrote the first test. But I am stil expierencing issues.
+
+24_12_2026: The cypress tests are also in place covering, register & login, creating a commission and retainer, applying to those and creating an artgroup. So I have every big API covered (except chats, but these are difficult to access from newly generated accounts)
+
+Now I can migrate to mySQL and S3 and deploy my app
