@@ -279,3 +279,7 @@ Now I can migrate to mySQL and S3 and deploy my app.
 Frontend (React/Next.js) --- static build --- humanrenaissance.de --- express delivery
 Backend (Express) --- Node.js App --- humanrenaissance.de/api --- konsoleH node.js
 Databanks --- MySQL/S3 --- localhost(server) --- konsoleH DB
+
+The frontend and backend will be deployed on the same domain. For that I implemented relative path routing and the index.html as the fallback. Also express handles the routing.
+
+I also migrated a MySQL databank but I am not implementing a S3 object key store right now, because they are not included in the Hetzner Ansbach Student programm, hence I would have to pay 8€/month.

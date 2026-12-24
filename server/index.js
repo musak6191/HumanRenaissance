@@ -21,7 +21,7 @@ import { initializeChatSockets } from "./socket.js";
 const app = express();
 const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
 const staticBuildDirectory = path.resolve(serverDirectory, "../out");
-const port = process.env.PORT || 3000;
+const port = process.env.PORT ?? 3000;
 const artWarSettlementIntervalMs = 5 * 60 * 60 * 1000;
 const retainerCycleCheckIntervalMs = 5 * 60 * 60 * 1000;
 
