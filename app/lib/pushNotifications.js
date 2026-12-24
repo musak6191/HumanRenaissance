@@ -1,4 +1,4 @@
-import { apiBaseUrl, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
 
 function decodeApplicationServerKey(value) {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
@@ -19,7 +19,7 @@ export async function requestPushNotifications() {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return;
 
-  const keyResponse = await authFetch(`${apiBaseUrl}/api/push/vapid-public-key`);
+  const keyResponse = await authFetch(`/api/push/vapid-public-key`);
   const keyResult = await keyResponse.json();
   if (!keyResponse.ok) {
     throw new Error(keyResult.message || "Unable to load push notification settings.");
@@ -34,7 +34,7 @@ export async function requestPushNotifications() {
       applicationServerKey: decodeApplicationServerKey(keyResult.publicKey),
     }));
 
-  const response = await authFetch(`${apiBaseUrl}/api/push/subscribe`, {
+  const response = await authFetch(`/api/push/subscribe`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(subscription),

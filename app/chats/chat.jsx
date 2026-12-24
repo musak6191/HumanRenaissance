@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { socketBaseUrl, authFetch } from "../lib/authFetch";
 
 const messagePageSize = 30;
 
@@ -198,8 +198,8 @@ export default function Chat({
       setActionError("");
       try {
         const [userResponse, chatResponse] = await Promise.all([
-          authFetch(`${apiBaseUrl}/api/auth/me`),
-          authFetch(`${apiBaseUrl}/api/chat/${chatId}?take=${messagePageSize}`),
+          authFetch(`/api/auth/me`),
+          authFetch(`/api/chat/${chatId}?take=${messagePageSize}`),
         ]);
         const [userResult, chatResult] = await Promise.all([
           userResponse.json(),
@@ -226,7 +226,7 @@ export default function Chat({
           if (latestMessage) {
             try {
               const readResponse = await authFetch(
-                `${apiBaseUrl}/api/chat/${chatId}/read`,
+                `/api/chat/${chatId}/read`,
                 {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
@@ -267,7 +267,7 @@ export default function Chat({
     if (!chat || !user) return undefined;
     let active = true;
     setSocketError("Connecting to the live chat...");
-    const socket = io(apiBaseUrl, {
+    const socket = io(socketBaseUrl, {
       autoConnect: false,
       withCredentials: true,
     });
@@ -370,7 +370,7 @@ export default function Chat({
     setActionError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/chat/${chatId}?take=${messagePageSize}&cursor=${encodeURIComponent(nextCursor)}`,
+        `/api/chat/${chatId}?take=${messagePageSize}&cursor=${encodeURIComponent(nextCursor)}`,
       );
       const result = await response.json();
       if (!response.ok) {

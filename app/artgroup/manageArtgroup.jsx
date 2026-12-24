@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 import ArtgroupBoard from "./ArtgroupBoard";
 import ArtgroupTerritorialArt from "./ArtgroupTerritorialArt";
 
@@ -92,7 +92,7 @@ export default function ManageArtgroup({
       setLoading(true);
       setError("");
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/artgroup/mine`);
+        const response = await authFetch(`/api/artgroup/mine`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load your art group.");
@@ -129,7 +129,7 @@ export default function ManageArtgroup({
       setConventionCommissionsLoading(true);
       setConventionCommissionsError("");
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/commission/artgroup`);
+        const response = await authFetch(`/api/commission/artgroup`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load Art Convention commissions.");
@@ -172,7 +172,7 @@ export default function ManageArtgroup({
       setRetainersLoading(true);
       setRetainersError("");
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/retainers/artgroup`);
+        const response = await authFetch(`/api/retainers/artgroup`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load group retainers.");
@@ -206,7 +206,7 @@ export default function ManageArtgroup({
 
     async function loadWarStatus() {
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/artgroup/war`);
+        const response = await authFetch(`/api/artgroup/war`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load Art-war.");
@@ -250,7 +250,7 @@ export default function ManageArtgroup({
     setDeclaringWar(true);
     setWarError("");
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/artgroup/war`, {
+      const response = await authFetch(`/api/artgroup/war`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ opponentArtGroupId: selectedOpponentId }),
@@ -296,7 +296,7 @@ export default function ManageArtgroup({
     setRetainerActionError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/retainers/${retainerId}/approve`,
+        `/api/retainers/${retainerId}/approve`,
         { method: "POST" },
       );
       const result = await response.json();
@@ -325,7 +325,7 @@ export default function ManageArtgroup({
     setRetainerActionError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/retainers/${retainerId}/cancel`,
+        `/api/retainers/${retainerId}/cancel`,
         { method: "POST" },
       );
       const result = await response.json();

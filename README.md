@@ -272,4 +272,10 @@ Now I am starting to test the front-end with cypress, which I already set up and
 
 24_12_2026: The cypress tests are also in place covering, register & login, creating a commission and retainer, applying to those and creating an artgroup. So I have every big API covered (except chats, but these are difficult to access from newly generated accounts)
 
-Now I can migrate to mySQL and S3 and deploy my app
+Now I can migrate to mySQL and S3 and deploy my app.
+
+## Deployment ! 24_12_2026
+
+Frontend (React/Next.js) --- static build --- humanrenaissance.de --- express delivery
+Backend (Express) --- Node.js App --- humanrenaissance.de/api --- konsoleH node.js
+Databanks --- MySQL/S3 --- localhost(server) --- konsoleH DB

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 
 export default function ArtgroupTerritorialArt({ latitude, longitude, radiusMeters }) {
   const mapContainerRef = useRef(null);
@@ -54,7 +54,7 @@ export default function ArtgroupTerritorialArt({ latitude, longitude, radiusMete
           ),
         );
         const response = await authFetch(
-          `${apiBaseUrl}/api/artscape/strokes?${query.toString()}`,
+          `/api/artscape/strokes?${query.toString()}`,
         );
         const result = await response.json();
         if (!response.ok) {

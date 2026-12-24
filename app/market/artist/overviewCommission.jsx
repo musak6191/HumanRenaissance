@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../../lib/authFetch";
+import { authFetch } from "../../lib/authFetch";
 
 function CommissionList({ commissions, emptyMessage, onSelect, onOpenDetails }) {
   if (commissions.length === 0) {
@@ -56,7 +56,7 @@ export default function OverviewCommissionArtist({
     setDetailError("");
     setDetailLoading(true);
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/commission/${summary.id}`);
+      const response = await authFetch(`/api/commission/${summary.id}`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Unable to load commission.");
       setDetailCommission(result);
@@ -72,7 +72,7 @@ export default function OverviewCommissionArtist({
     setSending(true);
     setDetailError("");
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/commission/${detailCommission.id}/apply`, {
+      const response = await authFetch(`/api/commission/${detailCommission.id}/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ artistId }),
@@ -95,7 +95,7 @@ export default function OverviewCommissionArtist({
 
     async function loadCommissions() {
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/commission`);
+        const response = await authFetch(`/api/commission`);
         const result = await response.json();
 
         if (!response.ok) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 
 const pageSize = 20;
 
@@ -30,7 +30,7 @@ export default function ArtgroupOverview({
       setAlreadyMember(false);
       try {
         const query = new URLSearchParams({ take: String(pageSize) });
-        const response = await authFetch(`${apiBaseUrl}/api/artgroup/joinable?${query}`);
+        const response = await authFetch(`/api/artgroup/joinable?${query}`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load art groups.");
@@ -71,7 +71,7 @@ export default function ArtgroupOverview({
         take: String(pageSize),
         cursor: nextCursor,
       });
-      const response = await authFetch(`${apiBaseUrl}/api/artgroup/joinable?${query}`);
+      const response = await authFetch(`/api/artgroup/joinable?${query}`);
       const result = await response.json();
       if (!response.ok) {
         throw new Error(result.message || "Unable to load more art groups.");

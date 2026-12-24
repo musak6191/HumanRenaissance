@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { apiBaseUrl, authFetch } from "../../lib/authFetch";
+import { authFetch } from "../../lib/authFetch";
 
 async function fetchJson(path) {
-  const response = await authFetch(`${apiBaseUrl}${path}`);
+  const response = await authFetch(`${path}`);
   const result = await response.json();
 
   if (!response.ok) {
@@ -100,7 +100,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
     setError("");
 
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/commission/${commission.id}`, {
+      const response = await authFetch(`/api/commission/${commission.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -142,7 +142,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
 
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/commission/${commission.id}/applicants/${encodeURIComponent(applicant.id)}/decline`,
+        `/api/commission/${commission.id}/applicants/${encodeURIComponent(applicant.id)}/decline`,
         { method: "POST" },
       );
       const result = await response.json();
@@ -206,7 +206,7 @@ export default function ViewCommission({ commissionId, isActive, onBack, navigat
     setError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/commission/${commission.id}/close`,
+        `/api/commission/${commission.id}/close`,
         { method: "POST" },
       );
       if (!response.ok) {

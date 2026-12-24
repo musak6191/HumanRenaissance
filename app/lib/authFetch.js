@@ -1,7 +1,7 @@
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+const socketBaseUrl = process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000" : "";
 
 async function clearAuthenticationCookie() {
-  await fetch(`${apiBaseUrl}/api/auth/logout`, {
+  await fetch("/api/auth/logout", {
     method: "POST",
     credentials: "include",
   });
@@ -25,4 +25,4 @@ export async function authFetch(url, options = {}) {
   return response;
 }
 
-export { apiBaseUrl };
+export { socketBaseUrl };

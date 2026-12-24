@@ -19,7 +19,7 @@ import ManageArtgroup from "./artgroup/manageArtgroup";
 import AdministrateMembers from "./artgroup/administrateMemebers";
 import Artscape from "./artscape/artscape";
 import CommissionerNavigation from "./navigation";
-import { apiBaseUrl, authFetch } from "./lib/authFetch";
+import { socketBaseUrl, authFetch } from "./lib/authFetch";
 import { requestPushNotifications } from "./lib/pushNotifications";
 
 const initialForm = {
@@ -168,7 +168,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const notificationChatId = new URLSearchParams(window.location.search).get("chatId");
-    authFetch(`${apiBaseUrl}/api/auth/me`, { redirectOnUnauthorized: false })
+    authFetch(`/api/auth/me`, { redirectOnUnauthorized: false })
       .then(async (response) => {
         if (!response.ok) {
           const next = notificationChatId
@@ -187,7 +187,7 @@ export default function HomePage() {
         if (notificationChatId) {
           try {
             const chatResponse = await authFetch(
-              `${apiBaseUrl}/api/chat/${encodeURIComponent(notificationChatId)}?take=1`,
+              `/api/chat/${encodeURIComponent(notificationChatId)}?take=1`,
               { redirectOnUnauthorized: false },
             );
             const chatResult = await chatResponse.json();
@@ -225,7 +225,7 @@ export default function HomePage() {
       setArtGroupsLoading(true);
       setArtGroupsError("");
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/artgroup`);
+        const response = await authFetch(`/api/artgroup`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load art groups.");
@@ -262,7 +262,7 @@ export default function HomePage() {
       if (loadingOffers) return;
       loadingOffers = true;
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/retainers/offers`);
+        const response = await authFetch(`/api/retainers/offers`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load retainer offers.");
@@ -309,7 +309,7 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!user?.id) return undefined;
-    const socket = io(apiBaseUrl, { withCredentials: true });
+    const socket = io(socketBaseUrl, { withCredentials: true });
     callSocketRef.current = socket;
     socket.on("call:incoming", (call) => {
       if (screenRef.current !== "call" && typeof call.chatId === "string") {
@@ -391,7 +391,7 @@ export default function HomePage() {
 
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/${retainer ? "retainers" : "commission"}`,
+        `/api/${retainer ? "retainers" : "commission"}`,
         {
           method: "POST",
           headers: {
@@ -482,7 +482,7 @@ export default function HomePage() {
     try {
       const { cycle } = retainerOffer;
       const response = await authFetch(
-        `${apiBaseUrl}/api/retainers/${cycle.retainer.id}/cycles/${cycle.id}/${decision}`,
+        `/api/retainers/${cycle.retainer.id}/cycles/${cycle.id}/${decision}`,
         { method: "POST" },
       );
       const result = await response.json();

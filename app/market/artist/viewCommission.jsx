@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../../lib/authFetch";
+import { authFetch } from "../../lib/authFetch";
 
 async function fetchCommission(commissionId) {
-  const response = await authFetch(`${apiBaseUrl}/api/commission/${commissionId}`);
+  const response = await authFetch(`/api/commission/${commissionId}`);
   const result = await response.json();
 
   if (!response.ok) {
@@ -57,7 +57,7 @@ export default function ViewCommissionArtist({
     setError("");
 
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/commission/${commissionId}/apply`, {
+      const response = await authFetch(`/api/commission/${commissionId}/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ artistId }),

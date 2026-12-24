@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 import ArtgroupBoard from "./ArtgroupBoard";
 
 const accessDescription = {
@@ -25,7 +25,7 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack, onJoined 
       setError("");
       try {
         const response = await authFetch(
-          `${apiBaseUrl}/api/artgroup/${encodeURIComponent(artGroupId)}`,
+          `/api/artgroup/${encodeURIComponent(artGroupId)}`,
         );
         const result = await response.json();
         if (!response.ok) {
@@ -66,7 +66,7 @@ export default function ViewArtgroup({ artGroupId, navigation, onBack, onJoined 
     setError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/artgroup/${encodeURIComponent(artGroupId)}/join`,
+        `/api/artgroup/${encodeURIComponent(artGroupId)}/join`,
         { method: "POST" },
       );
       const result = await response.json();

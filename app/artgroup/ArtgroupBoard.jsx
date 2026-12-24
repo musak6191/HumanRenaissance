@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 
 const canvasWidth = 1200;
 const canvasHeight = 675;
@@ -57,7 +57,7 @@ export default function ArtgroupBoard({ artGroupId }) {
   const loadBoard = useCallback(async (silent = false) => {
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/artgroup/${encodeURIComponent(artGroupId)}/board`,
+        `/api/artgroup/${encodeURIComponent(artGroupId)}/board`,
       );
       const result = await response.json();
       if (!response.ok) {
@@ -122,7 +122,7 @@ export default function ArtgroupBoard({ artGroupId }) {
     setError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/artgroup/${encodeURIComponent(artGroupId)}/board`,
+        `/api/artgroup/${encodeURIComponent(artGroupId)}/board`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -217,7 +217,7 @@ export default function ArtgroupBoard({ artGroupId }) {
     setError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/artgroup/${encodeURIComponent(artGroupId)}/board-permissions`,
+        `/api/artgroup/${encodeURIComponent(artGroupId)}/board-permissions`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },

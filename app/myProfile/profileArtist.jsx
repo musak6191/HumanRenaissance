@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 import ProfileLocationFields from "./ProfileLocationFields";
 
 const emptyPictures = [];
@@ -17,7 +17,7 @@ export default function ProfileArtist({ artistId, navigation }) {
   useEffect(() => {
     let active = true;
 
-    authFetch(`${apiBaseUrl}/api/artist/${artistId}`)
+    authFetch(`/api/artist/${artistId}`)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) {
@@ -113,7 +113,7 @@ export default function ProfileArtist({ artistId, navigation }) {
     setError("");
 
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/artist/${artistId}`, {
+      const response = await authFetch(`/api/artist/${artistId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

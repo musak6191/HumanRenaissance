@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiBaseUrl } from "../lib/authFetch";
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState("");
@@ -22,7 +21,7 @@ export default function ResetPasswordPage() {
     }
 
     setToken(resetToken);
-    fetch(`${apiBaseUrl}/api/auth/password-reset/${encodeURIComponent(resetToken)}`)
+    fetch(`/api/auth/password-reset/${encodeURIComponent(resetToken)}`)
       .then((response) => {
         setValidToken(response.ok);
         if (!response.ok) {
@@ -48,7 +47,7 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
     try {
       const response = await fetch(
-        `${apiBaseUrl}/api/auth/password-reset/${encodeURIComponent(token)}`,
+        `/api/auth/password-reset/${encodeURIComponent(token)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

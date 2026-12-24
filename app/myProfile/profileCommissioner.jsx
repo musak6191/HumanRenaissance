@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 import ProfileLocationFields from "./ProfileLocationFields";
 
 export default function ProfileCommissioner({ commissionerId, onBack, navigation }) {
@@ -15,7 +15,7 @@ export default function ProfileCommissioner({ commissionerId, onBack, navigation
   useEffect(() => {
     let active = true;
 
-    authFetch(`${apiBaseUrl}/api/commissioner/${commissionerId}`)
+    authFetch(`/api/commissioner/${commissionerId}`)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) {
@@ -62,7 +62,7 @@ export default function ProfileCommissioner({ commissionerId, onBack, navigation
     setError("");
 
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/commissioner/${commissionerId}`, {
+      const response = await authFetch(`/api/commissioner/${commissionerId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(profile),

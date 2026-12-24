@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { socketBaseUrl, authFetch } from "../lib/authFetch";
 
 const majorCities = [
   ["Tokyo", 35.6762, 139.6503, true],
@@ -109,7 +109,7 @@ export default function Artscape({ onBack }) {
 
     async function loadLocation() {
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/artscape/location`);
+        const response = await authFetch(`/api/artscape/location`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to find your art group's home area.");
@@ -251,7 +251,7 @@ export default function Artscape({ onBack }) {
           });
           try {
             const response = await authFetch(
-              `${apiBaseUrl}/api/artscape/strokes?${query.toString()}`,
+              `/api/artscape/strokes?${query.toString()}`,
             );
             const result = await response.json();
             if (!response.ok) {
@@ -312,7 +312,7 @@ export default function Artscape({ onBack }) {
           if (!finishedPoints.length) return;
 
           setNotice("Saving your stroke...");
-          authFetch(`${apiBaseUrl}/api/artscape/strokes`, {
+          authFetch(`/api/artscape/strokes`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ points: finishedPoints, color: finishedColor }),
@@ -392,7 +392,7 @@ export default function Artscape({ onBack }) {
         window.addEventListener("pointerup", finishDrawing);
         window.addEventListener("pointercancel", finishDrawing);
         loadStrokes();
-        socket = io(apiBaseUrl, { withCredentials: true });
+        socket = io(socketBaseUrl, { withCredentials: true });
         socket.on("artscape:stroke", loadStrokes);
       } catch (initializationError) {
         if (active) {

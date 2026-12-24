@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 
 const canvasSize = 512;
 
@@ -133,7 +133,7 @@ export default function CreateArtgroup({ artistId, navigation, onBack, onCreated
 
     setSubmitting(true);
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/artgroup`, {
+      const response = await authFetch(`/api/artgroup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

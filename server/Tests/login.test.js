@@ -152,7 +152,7 @@ describe("LoginPage", () => {
     });
 
     expect(authFetchMock).toHaveBeenCalledWith(
-      "http://localhost:3000/api/auth/login",
+      "/api/auth/login",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

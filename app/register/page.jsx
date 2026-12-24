@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 import { countries, normalizeCountry } from "../lib/countries";
 import { usePostalCityLookup } from "../lib/usePostalCityLookup";
 
@@ -62,7 +62,7 @@ export default function RegisterPage() {
     setSubmitting(true);
 
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/auth/register`, {
+      const response = await authFetch(`/api/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         redirectOnUnauthorized: false,

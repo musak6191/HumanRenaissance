@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 
 function getMemberName(artist) {
   return [artist.familyName, artist.surname].filter(Boolean).join(" ") || "Artist";
@@ -34,7 +34,7 @@ export default function AdministrateMembers({ navigation, onBack, onLeftGroup })
       setLoading(true);
       setError("");
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/artgroup/administration`);
+        const response = await authFetch(`/api/artgroup/administration`);
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load art group members.");
@@ -88,7 +88,7 @@ export default function AdministrateMembers({ navigation, onBack, onLeftGroup })
     setBusyAction("leave");
     setError("");
     try {
-      const response = await authFetch(`${apiBaseUrl}/api/artgroup/${artGroup.id}/leave`, {
+      const response = await authFetch(`/api/artgroup/${artGroup.id}/leave`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(options),
@@ -176,7 +176,7 @@ export default function AdministrateMembers({ navigation, onBack, onLeftGroup })
                             disabled={Boolean(busyAction)}
                             onClick={() =>
                               performMemberAction(
-                                `${apiBaseUrl}/api/artgroup/${artGroup.id}/requests/${artist.id}`,
+                                `/api/artgroup/${artGroup.id}/requests/${artist.id}`,
                                 "DELETE",
                                 `${actionPrefix}-decline`,
                               )
@@ -191,7 +191,7 @@ export default function AdministrateMembers({ navigation, onBack, onLeftGroup })
                             disabled={Boolean(busyAction)}
                             onClick={() =>
                               performMemberAction(
-                                `${apiBaseUrl}/api/artgroup/${artGroup.id}/requests/${artist.id}/accept`,
+                                `/api/artgroup/${artGroup.id}/requests/${artist.id}/accept`,
                                 "POST",
                                 `${actionPrefix}-accept`,
                               )
@@ -239,7 +239,7 @@ export default function AdministrateMembers({ navigation, onBack, onLeftGroup })
                           disabled={Boolean(busyAction)}
                           onClick={() =>
                             performMemberAction(
-                              `${apiBaseUrl}/api/artgroup/${artGroup.id}/members/${artist.id}`,
+                              `/api/artgroup/${artGroup.id}/members/${artist.id}`,
                               "DELETE",
                               `kick-${artist.id}`,
                             )

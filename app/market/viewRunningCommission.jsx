@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Chat from "../chats/chat";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { authFetch } from "../lib/authFetch";
 
 async function requestJson(path, options) {
-  const response = await authFetch(`${apiBaseUrl}${path}`, options);
+  const response = await authFetch(`${path}`, options);
   const result = response.status === 204 ? null : await response.json();
 
   if (!response.ok) {

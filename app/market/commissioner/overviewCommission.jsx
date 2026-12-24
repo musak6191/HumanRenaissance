@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiBaseUrl, authFetch } from "../../lib/authFetch";
+import { authFetch } from "../../lib/authFetch";
 
 function getArtistName(artist) {
   return [artist.familyName, artist.surname].filter(Boolean).join(" ") || "Artist";
@@ -77,7 +77,7 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
 
     async function loadCommissions() {
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/commission`);
+        const response = await authFetch(`/api/commission`);
         const result = await response.json();
 
         if (!response.ok) {
@@ -124,7 +124,7 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
 
     async function loadRetainers() {
       try {
-        const response = await authFetch(`${apiBaseUrl}/api/retainers`);
+        const response = await authFetch(`/api/retainers`);
         const result = await response.json();
 
         if (!response.ok) {
@@ -174,7 +174,7 @@ export default function OverviewCommission({ onCreate, onSelectCommission, navig
     setRetainerActionError("");
     try {
       const response = await authFetch(
-        `${apiBaseUrl}/api/retainers/${selectedRetainerId}/cancel`,
+        `/api/retainers/${selectedRetainerId}/cancel`,
         { method: "POST" },
       );
       const result = await response.json();

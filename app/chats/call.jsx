@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import { apiBaseUrl, authFetch } from "../lib/authFetch";
+import { socketBaseUrl, authFetch } from "../lib/authFetch";
 
 function getParticipantName(participant) {
   return [participant?.familyName, participant?.surname].filter(Boolean).join(" ") || "Participant";
@@ -177,8 +177,8 @@ export default function Call({ chatId, mode, onEndCall }) {
     async function startCall() {
       try {
         const [userResponse, chatResponse] = await Promise.all([
-          authFetch(`${apiBaseUrl}/api/auth/me`),
-          authFetch(`${apiBaseUrl}/api/chat/${chatId}?take=1`),
+          authFetch(`/api/auth/me`),
+          authFetch(`/api/chat/${chatId}?take=1`),
         ]);
         const [userResult, chatResult] = await Promise.all([
           userResponse.json(),
@@ -210,7 +210,7 @@ export default function Call({ chatId, mode, onEndCall }) {
         setLocalStream(stream);
         setVideoEnabled(mode === "video" && stream.getVideoTracks().length > 0);
 
-        callSocket = io(apiBaseUrl, {
+        callSocket = io(socketBaseUrl, {
           autoConnect: false,
           withCredentials: true,
         });
