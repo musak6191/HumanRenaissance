@@ -1,0 +1,5 @@
+RewriteEngine On
+
+# Enforce HTTPS for the canonical production domain.
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://humanrenaissance.de%{REQUEST_URI} [R=301,L,NE]
