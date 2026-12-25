@@ -287,3 +287,5 @@ I also migrated a MySQL databank but I am not implementing a S3 object key store
 Uploaded my files onto the domain web, but it only accepts node version 24, which is why I am downgrading now from version 26.
 
 25_12_2026: Hetzner, my server-service, doesn´t support CORS, so I removed it out of my setup.
+
+Now the web-site is up and running! I still need to do the http to https- redirect and then I can start designing the landing page. The https redirect is a native hetzner function, that can just be toggled on.
