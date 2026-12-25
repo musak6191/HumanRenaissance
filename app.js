@@ -2,6 +2,6 @@
 
 (async () => {
 
-  await import('./server/index.js');
+  await import('server/index.js');
 
 })();
