@@ -2,6 +2,6 @@
 
 (async () => {
 
-  await import('./HumanRenaissance/server/index.js');
+  await import('./server/index.js');
 
 })();
