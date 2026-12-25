@@ -285,3 +285,5 @@ The frontend and backend will be deployed on the same domain. For that I impleme
 I also migrated a MySQL databank but I am not implementing a S3 object key store right now, because they are not included in the Hetzner Ansbach Student programm, hence I would have to pay 8€/month.
 
 Uploaded my files onto the domain web, but it only accepts node version 24, which is why I am downgrading now from version 26.
+
+25_12_2026: Hetzner, my server-service, doesn´t support CORS, so I removed it out of my setup.

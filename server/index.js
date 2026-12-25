@@ -1,5 +1,4 @@
 import "dotenv/config";
-import cors from "cors";
 import express from "express";
 import { createServer } from "node:http";
 import path from "node:path";
@@ -48,10 +47,6 @@ const retainerCycleCheckInterval = setInterval(
 retainerCycleCheckInterval.unref();
 processRetainerCycles();
 
-app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:5173",
-  credentials: true,
-}));
 app.use("/api/chat", express.json({ limit: "5mb" }));
 app.use("/api/artgroup", express.json({ limit: "5mb" }));
 app.use("/api/artscape", express.json({ limit: "1mb" }));
