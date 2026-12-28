@@ -88,7 +88,7 @@ export default function LandingPage() {
         <div className="landing-intro-copy">
           <p className="landing-eyebrow">What is Human Renaissance</p>
           <h2 id="landing-intro-title">For the innovative</h2>
-          <p>Write prompts, that work as commission instructions for other artists. Define many more details, like which artstyle you want, what this is for etc. For Artists, you can gather in communities, which can help you get easier access to commissions.</p>
+          <p>Write prompts, that work as commission instructions for other artists. Define many more details, like which artstyle you want, what this is for etc.<br />For Artists, you can gather in communities, which can help you get easier access to commissions.</p>
           <SignInLink className="landing-inline-sign-in" />
         </div>
       </section>
