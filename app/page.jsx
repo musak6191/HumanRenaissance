@@ -43,15 +43,17 @@ export default function LandingPage() {
           <p>Human Renaissance - A freelance marketplace<br />platform to book artists for gigs.</p>
           <SignInLink />
         </div>
-        <Image
-          className="landing-hero-image"
-          src="/human-renaissance-header.png"
-          alt="Artists rescuing one another at sea, in the style of a classical painting"
-          width={1087}
-          height={768}
-          unoptimized
-          priority
-        />
+        <div className="landing-hero-image-frame">
+          <Image
+            className="landing-hero-image"
+            src="/human-renaissance-header.png"
+            alt="Artists rescuing one another at sea, in the style of a classical painting"
+            width={1087}
+            height={768}
+            unoptimized
+            priority
+          />
+        </div>
       </section>
 
       <section className="landing-intro" aria-labelledby="landing-intro-title">
@@ -65,6 +67,7 @@ export default function LandingPage() {
           <p className="landing-eyebrow">What is Human Renaissance</p>
           <h2 id="landing-intro-title">For the innovative</h2>
           <p>Write prompts, that work as commission instructions for other artists. Define many more details, like which artstyle you want, what this is for etc. For Artists, you can gather in communities, which can help you get easier access to commissions.</p>
+          <SignInLink className="landing-inline-sign-in" />
         </div>
       </section>
 
@@ -81,7 +84,6 @@ export default function LandingPage() {
             </article>
           ))}
         </div>
-        <SignInLink className="landing-inline-sign-in" />
       </section>
 
       <footer className="landing-footer">
