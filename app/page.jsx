@@ -68,7 +68,7 @@ export default function LandingPage() {
         <div className="landing-hero-image-frame">
           <Image
             className="landing-hero-image"
-            src="/human-renaissance-header.png"
+            src="/HumanRenaissanceHeader.webp"
             alt="Artists rescuing one another at sea, in the style of a classical painting"
             width={1087}
             height={768}
