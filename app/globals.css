@@ -860,6 +860,9 @@ body { margin: 0; }
 .landing-sign-in { display: inline-block; border: 0; padding: 11px 28px; color: #fff; background: var(--landing-orange); font-family: "Source Serif 4", serif; font-size: 18px; text-decoration: none; transition: background 160ms ease, transform 160ms ease; }
 .landing-sign-in:hover, .landing-sign-in:focus-visible { background: #e87900; transform: translateY(-2px); }
 .landing-sign-in:focus-visible { outline: 2px solid var(--landing-ink); outline-offset: 3px; }
+.landing-hero-login { display: block; width: fit-content; margin: 12px 0 0; padding: 8px 28px; color: var(--landing-orange); background: transparent; font-family: "Source Serif 4", serif; font-size: 18px; text-decoration: none; }
+.landing-hero-login:hover, .landing-hero-login:focus-visible { color: #e87900; }
+.landing-hero-login:focus-visible { outline: 2px solid var(--landing-orange); outline-offset: 3px; }
 .landing-hero-image-frame { position: relative; overflow: hidden; box-shadow: inset 0 0 22px rgb(74 74 74 / 38%); }
 .landing-hero-image-frame::after { position: absolute; z-index: 1; inset: 0; box-shadow: inset 0 0 22px rgb(74 74 74 / 38%); content: ""; pointer-events: none; }
 .landing-hero-image { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; object-position: center; }

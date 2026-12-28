@@ -27,7 +27,7 @@ const features = [
 function SignInLink({ className = "" }) {
   return (
     <Link className={`landing-sign-in ${className}`} href="/register">
-      Sign in
+      Register now
     </Link>
   );
 }
@@ -42,6 +42,9 @@ export default function LandingPage() {
           <h1>Rethink<br />with art</h1>
           <p>Human Renaissance - A freelance marketplace<br />platform to book artists for gigs.</p>
           <SignInLink />
+          <Link className="landing-hero-login" href="/login">
+            Sign in
+          </Link>
         </div>
         <div className="landing-hero-image-frame">
           <Image
