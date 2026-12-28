@@ -289,3 +289,7 @@ Uploaded my files onto the domain web, but it only accepts node version 24, whic
 25_12_2026: Hetzner, my server-service, doesn´t support CORS, so I removed it out of my setup.
 
 Now the web-site is up and running! I still need to do the http to https- redirect and then I can start designing the landing page. The https redirect is a native hetzner function, that can just be toggled on.
+
+## End of Deployment & Landing Page - 28_12_2026
+
+The app is finally up and running at https://humanrenaissance.de. I designed and implemented a landing page, which fits the whole style of the app. For the hero image I took cc-0 artworks from the national art gallery, put them in a collage and applied a gradient map to it, so it is more orange like the brand colors.
