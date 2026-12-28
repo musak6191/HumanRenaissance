@@ -49,6 +49,7 @@ export default function LandingPage() {
           alt="Artists rescuing one another at sea, in the style of a classical painting"
           width={1087}
           height={768}
+          unoptimized
           priority
         />
       </section>
