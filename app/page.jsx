@@ -39,12 +39,14 @@ export default function LandingPage() {
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <h1>Rethink<br />with art</h1>
+          <h1>Rethink<br /><span className="landing-hero-highlight">with art</span></h1>
           <p>Human Renaissance - A freelance marketplace<br />platform to book artists for gigs.</p>
-          <SignInLink />
-          <Link className="landing-hero-login" href="/login">
-            Sign in
-          </Link>
+          <div className="landing-hero-actions">
+            <SignInLink />
+            <Link className="landing-hero-login" href="/login">
+              Sign in
+            </Link>
+          </div>
         </div>
         <div className="landing-hero-image-frame">
           <Image
