@@ -56,7 +56,7 @@ export default function LandingPage() {
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <h1><span className="landing-hero-highlight">Re</span>think<br />with art</h1>
+          <h1><span className="landing-hero-highlight">Re</span>think the world with art</h1>
           <p>Human Renaissance - A freelance marketplace<br />platform to book artists for gigs.</p>
           <div className="landing-hero-actions">
             <SignInLink />
