@@ -37,7 +37,7 @@ export default function LoginPage() {
         console.error("Unable to enable chat notifications.", pushError);
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      let destination = "/";
+      let destination = "/workspace";
       if (next?.startsWith("/")) {
         const parsedNext = new URL(next, window.location.origin);
         if (parsedNext.origin === window.location.origin) {

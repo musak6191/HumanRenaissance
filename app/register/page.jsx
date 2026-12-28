@@ -74,7 +74,7 @@ export default function RegisterPage() {
         throw new Error(result.message || "Unable to register.");
       }
 
-      router.replace(form.accountType === "commissioner" ? "/?screen=commissions" : "/");
+      router.replace("/workspace");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to register.");
     } finally {
