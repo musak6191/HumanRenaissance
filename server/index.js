@@ -80,6 +80,18 @@ app.use(
   }),
 );
 
+// Next's static export writes these pages as *.html files. Map their public
+// extensionless URLs before the SPA fallback serves index.html.
+app.get(
+  ["/login", "/register", "/forgot-password", "/reset-password", "/workspace"],
+  (req, res, next) => {
+    const pageName = req.path.slice(1);
+    res.sendFile(path.join(staticBuildDirectory, `${pageName}.html`), (error) => {
+      if (error) next(error);
+    });
+  },
+);
+
 // SPA fallback: no-cache the entry document so deployments are picked up immediately.
 const indexFile = path.join(staticBuildDirectory, "index.html");
 app.get("*", (req, res, next) => {
