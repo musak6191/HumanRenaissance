@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Create a prompt — Human Renaissance",
-  description: "Create a commission prompt for Human Renaissance.",
+  title: "Human Renaissance",
+  description: "A platform for exploring the intersection of humanity and technology, fostering innovation, creativity, and collaboration.",
 };
 
 export default function RootLayout({ children }) {
