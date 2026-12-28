@@ -865,8 +865,8 @@ body { margin: 0; }
 .landing-hero-login { display: block; width: fit-content; margin: 12px 0 0; padding: 8px 28px; color: var(--landing-orange); background: transparent; font-family: "Source Serif 4", serif; font-size: 18px; text-decoration: none; }
 .landing-hero-login:hover, .landing-hero-login:focus-visible { color: #e87900; }
 .landing-hero-login:focus-visible { outline: 2px solid var(--landing-orange); outline-offset: 3px; }
-.landing-hero-image-frame { position: relative; overflow: hidden; box-shadow: inset 0 0 22px rgb(74 74 74 / 38%); }
-.landing-hero-image-frame::after { position: absolute; z-index: 1; inset: 0; box-shadow: inset 0 0 22px rgb(74 74 74 / 38%); content: ""; pointer-events: none; }
+.landing-hero-image-frame { position: relative; overflow: hidden; box-shadow: inset 0 0 22px rgb(74 74 74 / 65%); }
+.landing-hero-image-frame::after { position: absolute; z-index: 1; inset: 0; box-shadow: inset 0 0 22px rgb(74 74 74 / 65%); content: ""; pointer-events: none; }
 .landing-hero-image { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; object-position: center; }
 .landing-intro { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, .8fr); gap: 14px; align-items: start; width: min(920px, calc(100% - 48px)); margin: 58px auto 0; padding: 18px; background: rgb(0 0 0 / 6%); }
 .landing-prompt-card { min-height: 270px; padding: 10px 24px 18px; background: rgb(255 255 255 / 78%); box-shadow: inset 0 1px 5px rgb(74 74 74 / 23%); }
@@ -882,7 +882,7 @@ body { margin: 0; }
 .landing-features { width: min(920px, calc(100% - 48px)); margin: 62px auto 66px; }
 .landing-feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
 .landing-feature-card { min-height: 180px; padding: 12px 24px 18px; background: rgb(255 255 255 / 78%); box-shadow: inset 0 1px 5px rgb(74 74 74 / 20%); text-align: center; }
-.landing-feature-icon { display: block; height: 34px; color: var(--landing-ink); font-family: serif; font-size: 33px; line-height: 1; }
+.landing-feature-icon { display: block; width: 38px; height: 38px; margin: 0 auto; color: var(--landing-ink); }
 .landing-feature-card h3 { margin: 4px 0 0; color: var(--landing-orange); font-family: "Source Serif 4", serif; font-size: 20px; font-weight: 400; }
 .landing-rule { height: 1px; margin: 8px auto 11px; background: rgb(74 74 74 / 20%); }
 .landing-feature-card p { margin: 0; color: rgb(74 74 74 / 43%); font-size: 13px; line-height: 1.3; }
