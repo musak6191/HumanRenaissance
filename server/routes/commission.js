@@ -4,6 +4,7 @@ import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
 import { ensureCommissionChat } from "../services/commissionService.js";
 import { activeCommissionWhere } from "../services/chatService.js";
+import { createCommission } from "../modules/commission/commission.service.js";
 
 const router = express.Router();
 const commissionerOnly = requireAccountType("commissioner");
@@ -600,130 +601,14 @@ router.post(
 );
 
 router.post(["/commission", "/commissions"], commissionerOnly, async (request, response) => {
-  const {
-    title: _title,
-    prompt,
-    artistIds,
-    applicantIds,
-    artGroupIds,
-    fusionCommission,
-    budget,
-    timeline,
-  } = request.body;
-
-  if (typeof prompt !== "string" || !prompt.trim()) {
-    response.status(400).json({ message: "A prompt is required." });
-    return;
-  }
-
-  if (typeof budget !== "number" || !Number.isFinite(budget) || budget < 0) {
-    response.status(400).json({
-      message: "A valid gage is required.",
-    });
-    return;
-  }
-
-  if (typeof fusionCommission !== "boolean") {
-    response.status(400).json({ message: "A valid fusion commission value is required." });
-    return;
-  }
-
-  const commissionerId = request.user.userId;
-  const requestedArtistIds = artistIds === undefined ? [] : artistIds;
-  const requestedApplicantIds = applicantIds === undefined ? [] : applicantIds;
-  const requestedArtGroupIds = artGroupIds === undefined ? [] : artGroupIds;
-
-  if (
-    !Array.isArray(requestedArtistIds) ||
-    !Array.isArray(requestedApplicantIds) ||
-    new Set(requestedArtistIds).size !== requestedArtistIds.length ||
-    new Set(requestedApplicantIds).size !== requestedApplicantIds.length ||
-    !requestedArtistIds.every((artistId) => typeof artistId === "string") ||
-    !requestedApplicantIds.every((artistId) => typeof artistId === "string") ||
-    !hasValidArtGroupIds(requestedArtGroupIds)
-  ) {
-    response.status(400).json({
-      message: "Artist, applicant, and art group IDs must be arrays of unique strings; a commission can target at most two art groups.",
-    });
-    return;
-  }
-
-  if (fusionCommission && requestedArtistIds.length > 8) {
-    response.status(400).json({ message: "A fusion commission can have at most 8 artists." });
-    return;
-  }
-
-  const enteredAt = new Date();
-
   try {
-    const [commissioner, artists, applicants, artGroups] = await Promise.all([
-      prisma.commissioner.upsert({
-        where: { id: commissionerId },
-        update: {},
-        create: { id: commissionerId },
-      }),
-      prisma.artist.findMany({
-        where: { id: { in: requestedArtistIds } },
-        select: { id: true },
-      }),
-      prisma.artist.findMany({
-        where: { id: { in: requestedApplicantIds } },
-        select: { id: true },
-      }),
-      prisma.artGroup.findMany({
-        where: { id: { in: requestedArtGroupIds } },
-        select: { id: true },
-      }),
-    ]);
-
-    if (
-      artists.length !== requestedArtistIds.length ||
-      applicants.length !== requestedApplicantIds.length ||
-      artGroups.length !== requestedArtGroupIds.length
-    ) {
-      response.status(400).json({
-        message: "The requested artists, applicants, and art groups must be valid.",
-      });
+    const commission = await createCommission(request.body, request.user.userId);
+    response.status(201).json(commission);
+  } catch (error) {
+    if (error.status === 400) {
+      response.status(400).json({ message: error.message });
       return;
     }
-
-    const commission = await prisma.commission.create({
-      data: {
-        id: randomUUID(),
-        commissioner: { connect: { id: commissionerId } },
-        prompt: prompt.trim(),
-        budget,
-        timeline,
-        started: false,
-        fusionCommission,
-        enteredAt,
-        startedAt: null,
-        artists: {
-          create: requestedArtistIds.map((artistId) => ({
-            artist: { connect: { id: artistId } },
-          })),
-        },
-        applicants: {
-          create: requestedApplicantIds.map((artistId) => ({
-            artist: { connect: { id: artistId } },
-          })),
-        },
-        artGroups: {
-          create: requestedArtGroupIds.map((artGroupId) => ({
-            artGroup: { connect: { id: artGroupId } },
-          })),
-        },
-      },
-      include: {
-        artists: true,
-        artGroups: true,
-        applicants: true,
-        declinedApplicants: true,
-      },
-    });
-
-    response.status(201).json(serializeCommission(commission));
-  } catch (error) {
     console.error("Failed to create the commission in the database.", error);
     response.status(500).json({ message: "Failed to create commission." });
   }

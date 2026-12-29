@@ -148,7 +148,7 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: "Submit login" }));
 
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith("/");
+      expect(replaceMock).toHaveBeenCalledWith("/workspace");
     });
 
     expect(authFetchMock).toHaveBeenCalledWith(

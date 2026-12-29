@@ -218,7 +218,7 @@ describe("RegisterPage", () => {
     await completeStepsThroughAccountType(user, { country: "germany" });
 
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith("/");
+      expect(replaceMock).toHaveBeenCalledWith("/workspace");
     });
 
     expect(authFetchMock).toHaveBeenCalledWith(
@@ -264,7 +264,7 @@ describe("RegisterPage", () => {
     });
 
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith("/?screen=commissions");
+      expect(replaceMock).toHaveBeenCalledWith("/workspace");
     });
   });
 });

@@ -9,13 +9,13 @@ There is another Readme called README_AI.md. It´s for the distinction between m
 ## Tech Stack
 
 Frontend: Next.js with App Router (Port 5173), React Server Components and Tailwind CSS
-Backend: Express (Port 3000)
+Backend: Express (Port 3000(process.env.PORT))
 
 Security: bcrypt for password hash, Session-JWT with HttpOnly cookies. Resource queries are scoped to the authenticated `req.user.userId`, and the frontend uses `authFetch` for credentialed requests.
 
 Testing: Vitest for unit tests ('npx vitest run')
 
-Database: SQLite via Prisma ORM
+Database: MySQL via Prisma ORM
 
 Ressources: Artist, Commissioner, Commission, Artgroups, Artboard, Chats, Calls
 Hierarchy: 1 Commission belongs to 1 commissioner
@@ -293,3 +293,16 @@ Now the web-site is up and running! I still need to do the http to https- redire
 ## End of Deployment & Landing Page - 28_12_2026
 
 The app is finally up and running at https://humanrenaissance.de. I designed and implemented a landing page, which fits the whole style of the app. For the hero image I took cc-0 artworks from the national art gallery, put them in a collage and applied a gradient map to it, so it is more orange like the brand colors.
+
+## Still pushing some things - 29_12_2026
+
+The backend code in its current form is not quite scalable, since route files are very big and hold at least 1000 lines of code. I will refactor the backend code.
+
+### Responsibilty of my code
+
+So I have worked this far, but my code is pretty nested. I will first bring these nestedness to paper before solving it.
+
+artgroup.js is essentially responsible for the things that artgroups do, but that includes art wars and territorial art, which itself is a large part, that could be refactored. It carries substantial business logic where each handler carries much burry. F.e. POST /artgroup/:id/join has visibility check, join-request, membership check.
+Also very essential is commission.js, which carries 900 lines of code.
+
+And I saw that my scripts have many cross-areas. So commission is talking with artgroup & chat handlers.
