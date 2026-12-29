@@ -306,3 +306,5 @@ artgroup.js is essentially responsible for the things that artgroups do, but tha
 Also very essential is commission.js, which carries 900 lines of code.
 
 And I saw that my scripts have many cross-areas. So commission is talking with artgroup & chat handlers.
+
+For now I just refactored most of the HTTP codes from commission.js to commission.service.js, making commission.js leaner from 900 lines of code down to 300! I will continue with the rest. P.s. there is already a commissionService.js which is more a service worker for retainer due dates. I will also unriddle this later on.

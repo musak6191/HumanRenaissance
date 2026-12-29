@@ -10,7 +10,7 @@ export default defineConfig({
       enabled: true,
       reporter: ["text", "html"],
       include: ["server/**/*.js"],
-      exclude: ["server/Tests/**", "**/node_modules/**"],
+      exclude: ["server/Tests/**", "**/node_modules/**", "server/public/**"],
     },
   },
 });
