@@ -24,7 +24,8 @@ vi.mock("../services/artscapeTerritory.js", () => ({
   getArtGroupTerritoryRadiusMeters: () => 1000,
 }));
 
-import router, { settleExpiredWars } from "../routes/artgroup.js";
+import router from "../routes/artgroup.js";
+import { settleExpiredWars } from "../modules/artgroup/artgroup.service.js";
 
 function route(method, path) {
   const layer = router.stack.find((entry) => entry.route?.path === path && entry.route.methods[method]);
@@ -259,6 +260,17 @@ describe("remaining art group routes", () => {
     const created = await run(route("post", "/artgroup/war"), { user, body: { opponentArtGroupId: "g2" } });
     expect(created.statusCode).toBe(201);
     expect(created.body.war).toEqual({ id: "w1" });
+    models.$transaction.mockImplementation(async (callback) => callback({
+      artGroup: { findUnique: vi.fn().mockResolvedValue(null) },
+    }));
+    expect((await run(route("post", "/artgroup/war"), { user, body: { opponentArtGroupId: "g2" } })).statusCode).toBe(404);
+    models.$transaction.mockImplementation(async (callback) => callback({
+      artGroup: { findUnique: vi.fn().mockResolvedValue({ id: "g2" }) },
+      artGroupActiveWar: { findMany: vi.fn().mockResolvedValue([{ artGroupId: "g2" }]) },
+    }));
+    expect((await run(route("post", "/artgroup/war"), { user, body: { opponentArtGroupId: "g2" } })).statusCode).toBe(409);
+    models.$transaction.mockRejectedValue(Object.assign(new Error("conflict"), { code: "P2034" }));
+    expect((await run(route("post", "/artgroup/war"), { user, body: { opponentArtGroupId: "g2" } })).statusCode).toBe(409);
     models.artGroupArtist.findUnique.mockResolvedValue({ artGroupId: "g1", artGroup: { ownerId: user.userId } });
     models.artGroupActiveWar.findUnique = vi.fn().mockResolvedValue(null);
     models.artGroupWar.findFirst = vi.fn().mockResolvedValue(null);
