@@ -69,7 +69,7 @@ vi.mock("../../server/services/commissionService.js", () => ({
   ensureCommissionChat: (...args) => ensureCommissionChatMock(...args),
 }));
 
-vi.mock("../../server/services/chatService.js", () => ({
+vi.mock("../../server/modules/commission/chat.service.js", () => ({
   activeCommissionWhere: (...args) => activeCommissionWhereMock(...args),
 }));
 

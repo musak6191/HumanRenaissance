@@ -8,7 +8,7 @@ import {
   createChatMessage,
   respondToPriceOffer,
   chatOverviewInclude,
-} from "./services/chatService.js";
+} from "./modules/commission/chat.service.js";
 import { sendIncomingCallPushNotifications } from "./services/webPushService.js";
 
 let socketServer;

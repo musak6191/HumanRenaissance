@@ -10,21 +10,19 @@ const { models, service } = vi.hoisted(() => ({
 }));
 
 vi.mock("../prisma.js", () => ({ default: models }));
-vi.mock("../services/chatService.js", () => ({
-  activeChatWhere: (id, user) => ({ id, commission: { participants: user.userId } }),
-  activeCommissionWhere: (user) => user?.accountType === "artist" || user?.accountType === "commissioner" ? { participantId: user.userId } : null,
-  chatOverviewInclude: { commission: true },
-  ChatServiceError: class ChatServiceError extends Error {
-    constructor(status, message) { super(message); this.status = status; }
-  },
-  createChatMessage: (...args) => service.createChatMessage(...args),
-  respondToPriceOffer: (...args) => service.respondToPriceOffer(...args),
-}));
+vi.mock("../modules/commission/chat.service.js", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    createChatMessage: (...args) => service.createChatMessage(...args),
+    respondToPriceOffer: (...args) => service.respondToPriceOffer(...args),
+  };
+});
 vi.mock("../socket.js", () => ({ broadcastChatEvent: (...args) => service.broadcastChatEvent(...args) }));
 vi.mock("../services/webPushService.js", () => ({ sendChatMessagePushNotifications: vi.fn().mockResolvedValue(undefined) }));
 
 import router from "../routes/chat.js";
-import { ChatServiceError } from "../services/chatService.js";
+import { ChatServiceError } from "../modules/commission/chat.service.js";
 
 function route(method, path) {
   const layer = router.stack.find((entry) => entry.route?.path === path && entry.route.methods[method]);
@@ -91,12 +89,14 @@ describe("GET /chat", () => {
 
 describe("GET chat details and media", () => {
   it("returns 404 for absent commission chat media and valid media on correct input", async () => {
+    expect((await run(route("get", "/chat/commission/:commissionId"), { user: { userId: "other", accountType: "admin" }, params: { commissionId: "c1" } })).statusCode).toBe(403);
     models.chat.findFirst = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "chat-1", messages: [{ id: "m1", picture: "pic" }] });
     expect((await run(route("get", "/chat/commission/:commissionId"), { user: artist, params: { commissionId: "c1" } })).statusCode).toBe(404);
     const res = await run(route("get", "/chat/commission/:commissionId"), { user: artist, params: { commissionId: "c1" } });
     expect(res.body).toEqual({ chatId: "chat-1", pictures: [{ id: "m1", picture: "pic" }] });
   });
   it("rejects invalid message pagination and missing chats", async () => {
+    expect((await run(route("get", "/chat/:id"), { user: { userId: "other", accountType: "admin" }, params: { id: "c1" }, query: {} })).statusCode).toBe(403);
     expect((await run(route("get", "/chat/:id"), { user: artist, params: { id: "c1" }, query: { take: "0" } })).statusCode).toBe(400);
     models.chat.findFirst = vi.fn().mockResolvedValue(null);
     expect((await run(route("get", "/chat/:id"), { user: artist, params: { id: "c1" }, query: {} })).statusCode).toBe(404);
@@ -116,6 +116,7 @@ describe("GET chat details and media", () => {
 describe("read state and chat message actions", () => {
   it("requires a message ID and rejects an ID outside the chat", async () => {
     const stack = route("post", "/chat/:id/read");
+    expect((await run(stack, { user: { userId: "other", accountType: "admin" }, params: { id: "chat-1" }, body: { messageId: "m1" } })).statusCode).toBe(403);
     expect((await run(stack, { user: artist, params: { id: "chat-1" }, body: {} })).statusCode).toBe(400);
     models.chat.findFirst = vi.fn().mockResolvedValue({ id: "chat-1" });
     models.message.findFirst = vi.fn().mockResolvedValue(null);
@@ -173,9 +174,9 @@ describe("read state and chat message actions", () => {
   });
 });
 
-describe("chatService unit cases", () => {
+describe("chat.service unit cases", () => {
   it("rejects empty and invalid messages, and creates a valid participant message", async () => {
-    const { createChatMessage, ChatServiceError } = await vi.importActual("../services/chatService.js");
+    const { createChatMessage, ChatServiceError } = await vi.importActual("../modules/commission/chat.service.js");
     models.$transaction.mockImplementation((callback) => callback(models));
     models.chat.findFirst = vi.fn().mockResolvedValue({ commission: { commissionerId: "commissioner-1", artists: [{ artistId: "artist-1" }] } });
     await expect(createChatMessage("chat-1", artist, { senderId: "artist-1", senderType: "artist", type: "text" })).rejects.toMatchObject({ status: 400 });
@@ -190,7 +191,7 @@ describe("chatService unit cases", () => {
   });
 
   it("rejects invalid price-offer responses and stores a correct acceptance", async () => {
-    const { respondToPriceOffer } = await vi.importActual("../services/chatService.js");
+    const { respondToPriceOffer } = await vi.importActual("../modules/commission/chat.service.js");
     models.$transaction.mockImplementation((callback) => callback(models));
     await expect(respondToPriceOffer("chat-1", "offer-1", artist, "maybe")).rejects.toMatchObject({ status: 400 });
     models.chat.findFirst = vi.fn().mockResolvedValue({ commission: { id: "commission-1", budget: 50, commissionerId: "commissioner-1", artists: [{ artistId: "artist-1" }] } });

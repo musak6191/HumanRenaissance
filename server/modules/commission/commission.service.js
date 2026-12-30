@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import prisma from "../../prisma.js";
 import { ensureCommissionChat } from "../../services/commissionService.js";
-import { activeCommissionWhere } from "../../services/chatService.js";
+import { activeCommissionWhere } from "./chat.service.js";
 
 function badRequest(message) {
   return Object.assign(new Error(message), { status: 400 });

@@ -15,7 +15,7 @@ vi.mock("socket.io", () => ({
 vi.mock("jsonwebtoken", () => ({ default: { verify: (...args) => jwtVerify(...args) } }));
 vi.mock("../authConfig.js", () => ({ authConfig: { secret: "test-secret", algorithm: "HS256", issuer: "test-issuer", audience: "test-audience" } }));
 vi.mock("../prisma.js", () => ({ default: prisma }));
-vi.mock("../services/chatService.js", () => ({
+vi.mock("../modules/commission/chat.service.js", () => ({
   activeChatWhere: (chatId, user) => ({ id: chatId, userId: user.userId }),
   chatOverviewInclude: {},
   ChatServiceError: class ChatServiceError extends Error { constructor(status, message) { super(message); this.status = status; } },
