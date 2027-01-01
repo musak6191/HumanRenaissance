@@ -3,7 +3,7 @@ import {
   baseTerritoryRadiusMeters,
   calculateTerritoryRadiusMeters,
   distanceMeters,
-} from "../services/artscapeTerritory.js";
+} from "../modules/artgroup/artscape/artscapeTerritorialGrow.js";
 
 function groupAtDistance(distance, commissionCompletionCount = 0) {
   return {

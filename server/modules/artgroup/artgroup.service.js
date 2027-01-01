@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import prisma from "../../prisma.js";
-import { getRandomLandLocation } from "../../services/artscapeLand.js";
-import { getArtGroupTerritoryRadiusMeters } from "../../services/artscapeTerritory.js";
+import { getRandomLandLocation } from "./artscape/artscapeLandCheck.js";
+import { getArtGroupTerritoryRadiusMeters } from "./artscape/artscapeTerritorialGrow.js";
 
 const maxLogoLength = 2_000_000;
 const maxArtboardLength = 2_000_000;

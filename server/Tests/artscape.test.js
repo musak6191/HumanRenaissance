@@ -7,8 +7,8 @@ const { models, dependencies } = vi.hoisted(() => ({
 
 vi.mock("../prisma.js", () => ({ default: models }));
 vi.mock("../socket.js", () => ({ broadcastArtScapeStroke: (...args) => dependencies.broadcast(...args) }));
-vi.mock("../services/artscapeLand.js", () => ({ isLandPoint: (...args) => dependencies.isLand(...args) }));
-vi.mock("../services/artscapeTerritory.js", () => ({
+vi.mock("../modules/artgroup/artscape/artscapeLandCheck.js", () => ({ isLandPoint: (...args) => dependencies.isLand(...args) }));
+vi.mock("../modules/artgroup/artscape/artscapeTerritorialGrow.js", () => ({
   distanceMeters: (...args) => dependencies.distance(...args),
   getArtGroupTerritoryRadiusMeters: (...args) => dependencies.radius(...args),
 }));

@@ -17,10 +17,10 @@ vi.mock("../prisma.js", () => ({ default: models }));
 vi.mock("../middleware/accountType.js", () => ({
   requireAccountType: () => (request, response, next) => next(),
 }));
-vi.mock("../services/artscapeLand.js", () => ({
+vi.mock("../modules/artgroup/artscape/artscapeLandCheck.js", () => ({
   getRandomLandLocation: () => ({ latitude: 52.52, longitude: 13.405 }),
 }));
-vi.mock("../services/artscapeTerritory.js", () => ({
+vi.mock("../modules/artgroup/artscape/artscapeTerritorialGrow.js", () => ({
   getArtGroupTerritoryRadiusMeters: () => 1000,
 }));
 

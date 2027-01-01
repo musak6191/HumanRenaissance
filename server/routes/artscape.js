@@ -1,46 +1,11 @@
-import { randomUUID } from "node:crypto";
 import express from "express";
-import prisma from "../prisma.js";
-import { broadcastArtScapeStroke } from "../socket.js";
-import { isLandPoint } from "../services/artscapeLand.js";
 import {
-  distanceMeters,
-  getArtGroupTerritoryRadiusMeters,
-} from "../services/artscapeTerritory.js";
+  createArtScapeStroke,
+  getArtScapeHomeArea,
+  getArtScapeStrokes,
+} from "../modules/artgroup/artscape/artscape.service.js";
 
 const router = express.Router();
-
-async function getArtGroup(user) {
-  const membership = await prisma.artGroupArtist.findUnique({
-    where: { artistId: user.userId },
-    select: {
-      artGroup: {
-        select: {
-          id: true,
-          artStyle: true,
-          homeLatitude: true,
-          homeLongitude: true,
-        },
-      },
-    },
-  });
-  if (!membership) {
-    const error = new Error("Join an art group to use Artscape.");
-    error.status = 400;
-    throw error;
-  }
-  return membership.artGroup;
-}
-
-async function getHomeArea(user) {
-  const artGroup = await getArtGroup(user);
-  return {
-    artGroupId: artGroup.id,
-    artStyle: artGroup.artStyle,
-    center: { lat: artGroup.homeLatitude, lng: artGroup.homeLongitude },
-    radiusMeters: await getArtGroupTerritoryRadiusMeters(prisma, artGroup.id),
-  };
-}
 
 function parseBounds(query) {
   const bounds = {
@@ -64,18 +29,29 @@ function parseBounds(query) {
   return bounds;
 }
 
-function serializeStroke(stroke) {
-  return {
-    id: stroke.id,
-    points: JSON.parse(stroke.points),
-    color: stroke.color,
-    createdAt: stroke.createdAt,
-  };
+function isValidStroke({ points, color }) {
+  return (
+    Array.isArray(points) &&
+    points.length >= 1 &&
+    points.length <= 10000 &&
+    !points.some(
+      (point) =>
+        !point ||
+        !Number.isFinite(point.lat) ||
+        !Number.isFinite(point.lng) ||
+        point.lat < -90 ||
+        point.lat > 90 ||
+        point.lng < -180 ||
+        point.lng > 180,
+    ) &&
+    typeof color === "string" &&
+    /^#[0-9a-f]{6}$/i.test(color)
+  );
 }
 
 router.get("/artscape/location", async (request, response) => {
   try {
-    response.json(await getHomeArea(request.user));
+    response.json(await getArtScapeHomeArea(request.user));
   } catch (error) {
     if (error?.status) {
       response.status(error.status).json({ message: error.message });
@@ -93,30 +69,9 @@ router.get("/artscape/strokes", async (request, response) => {
     return;
   }
 
-  const longitudeWhere =
-    bounds.west <= bounds.east
-      ? {
-          minLon: { lte: bounds.east },
-          maxLon: { gte: bounds.west },
-        }
-      : {
-          OR: [
-            { minLon: { lte: bounds.east } },
-            { maxLon: { gte: bounds.west } },
-          ],
-        };
   try {
-    const artGroup = await getArtGroup(request.user);
-    const strokes = await prisma.artScapeStroke.findMany({
-      where: {
-        artGroupId: artGroup.id,
-        minLat: { lte: bounds.north },
-        maxLat: { gte: bounds.south },
-        ...longitudeWhere,
-      },
-      orderBy: { createdAt: "asc" },
-    });
-    response.json({ strokes: strokes.map(serializeStroke) });
+    const strokes = await getArtScapeStrokes(request.user, bounds);
+    response.json({ strokes });
   } catch (error) {
     if (error?.status) {
       response.status(error.status).json({ message: error.message });
@@ -129,58 +84,14 @@ router.get("/artscape/strokes", async (request, response) => {
 
 router.post("/artscape/strokes", async (request, response) => {
   const { points, color } = request.body;
-  if (
-    !Array.isArray(points) ||
-    points.length < 1 ||
-    points.length > 10000 ||
-    points.some(
-      (point) =>
-        !point ||
-        !Number.isFinite(point.lat) ||
-        !Number.isFinite(point.lng) ||
-        point.lat < -90 ||
-        point.lat > 90 ||
-        point.lng < -180 ||
-        point.lng > 180,
-    ) ||
-    typeof color !== "string" ||
-    !/^#[0-9a-f]{6}$/i.test(color)
-  ) {
+  if (!isValidStroke({ points, color })) {
     response.status(400).json({ message: "The stroke data is invalid." });
     return;
   }
 
   try {
-    const homeArea = await getHomeArea(request.user);
-    if (
-      points.some((point) => distanceMeters(homeArea.center, point) > homeArea.radiusMeters)
-    ) {
-      response.status(400).json({
-        message: `Strokes must stay within ${(homeArea.radiusMeters / 1000).toFixed(1)} km of your art group's home location.`,
-      });
-      return;
-    }
-    if (points.some((point) => !isLandPoint(point))) {
-      response.status(400).json({ message: "Every stroke point must be on land." });
-      return;
-    }
-
-    const stroke = await prisma.artScapeStroke.create({
-      data: {
-        id: randomUUID(),
-        artGroupId: homeArea.artGroupId,
-        authorId: request.user.userId,
-        points: JSON.stringify(points),
-        color,
-        minLat: Math.min(...points.map(({ lat }) => lat)),
-        maxLat: Math.max(...points.map(({ lat }) => lat)),
-        minLon: Math.min(...points.map(({ lng }) => lng)),
-        maxLon: Math.max(...points.map(({ lng }) => lng)),
-      },
-    });
-    const result = serializeStroke(stroke);
-    broadcastArtScapeStroke(result);
-    response.status(201).json({ stroke: result });
+    const stroke = await createArtScapeStroke(request.user, points, color);
+    response.status(201).json({ stroke });
   } catch (error) {
     if (error?.status) {
       response.status(error.status).json({ message: error.message });

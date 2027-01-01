@@ -1,8 +1,8 @@
 import express from "express";
 import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
-import { getRandomLandLocation } from "../services/artscapeLand.js";
-import { getArtGroupTerritoryRadiusMeters } from "../services/artscapeTerritory.js";
+import { getRandomLandLocation } from "../modules/artgroup/artscape/artscapeLandCheck.js";
+import { getArtGroupTerritoryRadiusMeters } from "../modules/artgroup/artscape/artscapeTerritorialGrow.js";
 import { acceptMember, createArtgroup, createArtWar, declineMember, deleteArtgroup, getArtWar, getArtboard, getSelfArtgroup, getSpecificArtgroup, joinArtgroup, kickMember, leaveArtgroup, listArtgroups, listJoinableArtgroups, loadAdministration, updateArtboard, updateArtgroup, updatePermissionArtboard } from "../modules/artgroup/artgroup.service.js";
 
 const router = express.Router();
