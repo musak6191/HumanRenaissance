@@ -37,14 +37,23 @@ function getRouteStack(method, path) {
 
 async function runRouteStack(stack, request, response) {
   let index = 0;
-  const next = async () => {
+  let pendingHandler;
+  const next = () => {
     const handler = stack[index];
     index += 1;
     if (handler) {
-      await handler(request, response, next);
+      pendingHandler = Promise.resolve(handler(request, response, next));
+      return pendingHandler;
     }
   };
-  await next();
+  const firstHandler = stack[index];
+  index += 1;
+  if (firstHandler) {
+    await firstHandler(request, response, next);
+  }
+  if (pendingHandler) {
+    await pendingHandler;
+  }
 }
 
 function createMockResponse() {
