@@ -8,7 +8,7 @@ const { svc } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../services/commissionService.js", () => ({
+vi.mock("../modules/retainer/retainer.service.js", () => ({
   ...svc,
   CommissionServiceError: class CommissionServiceError extends Error { constructor(status, message) { super(message); this.status = status; } },
 }));
@@ -20,7 +20,7 @@ vi.mock("../middleware/accountType.js", () => ({
 }));
 
 import router from "../routes/retainer.js";
-import { CommissionServiceError } from "../services/commissionService.js";
+import { CommissionServiceError } from "../modules/retainer/retainer.service.js";
 
 function route(method, path) {
   const layer = router.stack.find((entry) => entry.route?.path === path && entry.route.methods[method]);

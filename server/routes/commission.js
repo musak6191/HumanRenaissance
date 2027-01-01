@@ -2,10 +2,8 @@ import express from "express";
 import { randomUUID } from "node:crypto";
 import prisma from "../prisma.js";
 import { requireAccountType } from "../middleware/accountType.js";
-import { ensureCommissionChat } from "../services/commissionService.js";
 import { activeCommissionWhere } from "../modules/commission/chat.service.js";
-import { applyCommission, closeCommission, createCommission, createTaskCommission, declineApplicant, deleteCommission, deleteTaskCommission, getArtgroupOfComissionArtists, getSpecificCommission, listCommissions, listTaskCommission, updateCommission, updateTaskCommission } from "../modules/commission/commission.service.js";
-import { createCommission } from "../modules/commission/commission.service.js";
+import { applyCommission, closeCommission, createCommission, createTaskCommission, declineApplicant, deleteCommission, deleteTaskCommission, ensureCommissionChat, getArtgroupOfComissionArtists, getSpecificCommission, listCommissions, listTaskCommission, updateCommission, updateTaskCommission } from "../modules/commission/commission.service.js";
 
 const router = express.Router();
 const commissionerOnly = requireAccountType("commissioner");

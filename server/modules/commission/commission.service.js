@@ -1,7 +1,24 @@
 import { randomUUID } from "node:crypto";
 import prisma from "../../prisma.js";
-import { ensureCommissionChat } from "../../services/commissionService.js";
 import { activeCommissionWhere } from "./chat.service.js";
+
+export async function ensureCommissionChat(
+  transaction,
+  { commissionId, artistId, commissionerId, createdAt },
+) {
+  return transaction.chat.upsert({
+    where: { commissionId },
+    create: {
+      id: randomUUID(),
+      artistId,
+      commissionerId,
+      commissionId,
+      createdAt,
+      lastMessageAt: createdAt,
+    },
+    update: {},
+  });
+}
 
 function badRequest(message) {
   return Object.assign(new Error(message), { status: 400 });

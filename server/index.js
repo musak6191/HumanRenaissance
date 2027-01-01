@@ -14,7 +14,7 @@ import commissionerRouter from "./routes/commissioner.js";
 import pushRouter from "./routes/push.js";
 import retainerRouter from "./routes/retainer.js";
 import authenticate from "./middleware/authenticate.js";
-import { processDueRetainerCycles } from "./services/commissionService.js";
+import { processDueRetainerCycles } from "./modules/retainer/retainer.service.js";
 import { initializeChatSockets } from "./socket.js";
 
 const app = express();

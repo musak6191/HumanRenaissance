@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
-import prisma from "../prisma.js";
+import { ensureCommissionChat } from "../commission/commission.service.js";
+import prisma from "../../prisma.js";
 
 const validCadences = new Set(["WEEKLY", "MONTHLY"]);
 const openCycleStatuses = ["OFFERING", "ACTIVE", "NO_ARTISTS"];
@@ -126,24 +127,6 @@ async function createRetainerCycle(
   }
 
   return cycle;
-}
-
-export async function ensureCommissionChat(
-  transaction,
-  { commissionId, artistId, commissionerId, createdAt },
-) {
-  return transaction.chat.upsert({
-    where: { commissionId },
-    create: {
-      id: randomUUID(),
-      artistId,
-      commissionerId,
-      commissionId,
-      createdAt,
-      lastMessageAt: createdAt,
-    },
-    update: {},
-  });
 }
 
 async function assignNextArtist(transaction, cycle, retainer, now) {

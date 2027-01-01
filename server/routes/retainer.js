@@ -10,7 +10,7 @@ import {
   listPendingRetainerOffers,
   respondToRetainerOffer,
   updateRetainer,
-} from "../services/commissionService.js";
+} from "../modules/retainer/retainer.service.js";
 
 const router = express.Router();
 const commissionerOnly = requireAccountType("commissioner");
