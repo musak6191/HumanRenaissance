@@ -59,7 +59,7 @@ vi.mock("../../server/services/emailService.js", () => ({
   sendPasswordResetEmail: (...args) => sendPasswordResetEmailMock(...args),
 }));
 
-import authRouter from "../../server/routes/auth.js";
+import authRouter from "../../server/modules/auth/auth.routes.js";
 
 const genericResetMessage =
   "If an account with that email exists, a password reset link will be sent.";
@@ -115,7 +115,7 @@ function createMockResponse() {
 }
 
 describe("POST /auth/password-reset", () => {
-  const requestResetHandler = getRouteHandler("post", "/auth/password-reset");
+  const requestResetHandler = getRouteHandler("post", "/password-reset");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -243,7 +243,7 @@ describe("POST /auth/password-reset", () => {
 describe("GET /auth/password-reset/:token", () => {
   const validateTokenHandler = getRouteHandler(
     "get",
-    "/auth/password-reset/:token",
+    "/password-reset/:token",
   );
 
   beforeEach(() => {
@@ -312,7 +312,7 @@ describe("GET /auth/password-reset/:token", () => {
 describe("POST /auth/password-reset/:token", () => {
   const confirmResetHandler = getRouteHandler(
     "post",
-    "/auth/password-reset/:token",
+    "/password-reset/:token",
   );
 
   beforeEach(() => {
@@ -446,7 +446,7 @@ describe("POST /auth/password-reset/:token", () => {
 });
 
 describe("POST /auth/logout", () => {
-  const logoutHandler = getRouteHandler("post", "/auth/logout");
+  const logoutHandler = getRouteHandler("post", "/logout");
 
   it("clears the auth cookie and returns 204", () => {
     const response = createMockResponse();
@@ -461,7 +461,7 @@ describe("POST /auth/logout", () => {
 });
 
 describe("GET /auth/me", () => {
-  const meStack = getRouteStack("get", "/auth/me");
+  const meStack = getRouteStack("get", "/me");
   const signToken = (payload) =>
     jwt.sign(payload, testAuthConfig.secret, {
       algorithm: testAuthConfig.algorithm,

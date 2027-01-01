@@ -4,15 +4,16 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import "./authConfig.js";
-import authRouter from "./routes/auth.js";
-import artistRouter from "./routes/artist.js";
-import artscapeRouter from "./routes/artscape.js";
-import artGroupRouter, { settleExpiredWars } from "./routes/artgroup.js";
-import chatRouter from "./routes/chat.js";
-import commissionRouter from "./routes/commission.js";
-import commissionerRouter from "./routes/commissioner.js";
-import pushRouter from "./routes/push.js";
-import retainerRouter from "./routes/retainer.js";
+import authRouter from "./modules/auth/auth.routes.js";
+import artistRouter from "./modules/myProfile/artist.routes.js";
+import artscapeRouter from "./modules/artgroup/artscape/artscape.routes.js";
+import artGroupRouter from "./modules/artgroup/artgroup.routes.js";
+import { settleExpiredWars } from "./modules/artgroup/artgroup.service.js";
+import chatRouter from "./modules/commission/chat.routes.js";
+import commissionRouter from "./modules/commission/commission.routes.js";
+import commissionerRouter from "./modules/myProfile/commissioner.routes.js";
+import pushRouter from "./modules/push/push.routes.js";
+import retainerRouter from "./modules/retainer/retainer.routes.js";
 import authenticate from "./middleware/authenticate.js";
 import { processDueRetainerCycles } from "./modules/retainer/retainer.service.js";
 import { initializeChatSockets } from "./socket.js";
@@ -51,16 +52,23 @@ app.use("/api/chat", express.json({ limit: "5mb" }));
 app.use("/api/artgroup", express.json({ limit: "5mb" }));
 app.use("/api/artscape", express.json({ limit: "1mb" }));
 app.use(express.json());
-app.use("/api", authRouter);
+app.use("/api/auth", authRouter);
 app.use("/api", authenticate);
-app.use("/api", commissionRouter);
-app.use("/api", retainerRouter);
-app.use("/api", commissionerRouter);
-app.use("/api", pushRouter);
-app.use("/api", artistRouter);
-app.use("/api", artscapeRouter);
-app.use("/api", artGroupRouter);
-app.use("/api", chatRouter);
+app.use("/api/commission", commissionRouter);
+app.use("/api/commissions", (request, response, next) => {
+  if (request.path !== "/") {
+    next();
+    return;
+  }
+  commissionRouter(request, response, next);
+});
+app.use("/api/retainers", retainerRouter);
+app.use("/api/commissioner", commissionerRouter);
+app.use("/api/push", pushRouter);
+app.use("/api/artist", artistRouter);
+app.use("/api/artscape", artscapeRouter);
+app.use("/api/artgroup", artGroupRouter);
+app.use("/api/chat", chatRouter);
 
 // Keep unknown API URLs inside the API namespace; never let the SPA swallow them.
 app.use("/api", (req, res) => {

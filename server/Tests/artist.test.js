@@ -26,7 +26,7 @@ vi.mock("../../server/prisma.js", () => ({
   },
 }));
 
-import artistRouter from "../../server/routes/artist.js";
+import artistRouter from "../../server/modules/myProfile/artist.routes.js";
 
 function getRouteStack(method, path) {
   const layer = artistRouter.stack.find(
@@ -89,7 +89,7 @@ const sampleProfile = {
 };
 
 describe("GET /artist", () => {
-  const listStack = getRouteStack("get", "/artist");
+  const listStack = getRouteStack("get", "/");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -143,7 +143,7 @@ describe("GET /artist", () => {
 });
 
 describe("GET /artist/:id", () => {
-  const getByIdStack = getRouteStack("get", "/artist/:id");
+  const getByIdStack = getRouteStack("get", "/:id");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -230,7 +230,7 @@ describe("GET /artist/:id", () => {
 });
 
 describe("POST /artist", () => {
-  const createStack = getRouteStack("post", "/artist");
+  const createStack = getRouteStack("post", "/");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -376,7 +376,7 @@ describe("POST /artist", () => {
 });
 
 describe("PUT /artist/:id", () => {
-  const updateStack = getRouteStack("put", "/artist/:id");
+  const updateStack = getRouteStack("put", "/:id");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -554,7 +554,7 @@ describe("PUT /artist/:id", () => {
 });
 
 describe("DELETE /artist/:id", () => {
-  const deleteStack = getRouteStack("delete", "/artist/:id");
+  const deleteStack = getRouteStack("delete", "/:id");
 
   beforeEach(() => {
     vi.clearAllMocks();

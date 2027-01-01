@@ -1,11 +1,11 @@
 import express from "express";
-import { requireAccountType } from "../middleware/accountType.js";
-import { createArtist, deleteArtist, getAllArtist, getArtist, updateArtist } from "../modules/myProfile/artist.service.js";
+import { requireAccountType } from "../../middleware/accountType.js";
+import { createArtist, deleteArtist, getAllArtist, getArtist, updateArtist } from "./artist.service.js";
 
 const router = express.Router();
 const artistOnly = requireAccountType("artist");
 
-router.get("/artist", async (request, response) => {
+router.get("/", async (request, response) => {
   try {
     response.json(await getAllArtist(request.body, request.user.userId));
   } catch (error) {
@@ -14,7 +14,7 @@ router.get("/artist", async (request, response) => {
   }
 });
 
-router.get("/artist/:id", async (request, response) => {
+router.get("/:id", async (request, response) => {
   try {
     response.json(
       await getArtist(
@@ -32,7 +32,7 @@ router.get("/artist/:id", async (request, response) => {
   }
 });
 
-router.post("/artist", artistOnly, async (request, response) => {
+router.post("/", artistOnly, async (request, response) => {
   try {
     response.status(201).json(await createArtist(request.body, request.user.userId));
   } catch (error) {
@@ -45,7 +45,7 @@ router.post("/artist", artistOnly, async (request, response) => {
   }
 });
 
-router.put("/artist/:id", artistOnly, async (request, response) => {
+router.put("/:id", artistOnly, async (request, response) => {
   try {
     response.json(
       await updateArtist(
@@ -63,7 +63,7 @@ router.put("/artist/:id", artistOnly, async (request, response) => {
   }
 });
 
-router.delete("/artist/:id", artistOnly, async (request, response) => {
+router.delete("/:id", artistOnly, async (request, response) => {
   try {
     await deleteArtist(
       { ...request.body, id: request.params.id },

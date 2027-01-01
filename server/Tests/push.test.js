@@ -14,7 +14,7 @@ vi.mock("web-push", () => ({
   sendNotification: (...args) => webPushMock.sendNotification(...args),
 }));
 
-import router from "../routes/push.js";
+import router from "../modules/push/push.routes.js";
 
 function getRoute(method, path) {
   return router.stack.find((entry) => entry.route?.path === path && entry.route.methods[method]).route.stack[0].handle;
@@ -51,7 +51,7 @@ afterEach(() => {
 
 describe("GET /push/vapid-public-key", () => {
   it("returns 503 when push configuration is empty or incomplete", async () => {
-    const handler = getRoute("get", "/push/vapid-public-key");
+    const handler = getRoute("get", "/vapid-public-key");
     expect((await run(handler, {})).statusCode).toBe(503);
     process.env.VAPID_PUBLIC_KEY = "public-key";
     expect((await run(handler, {})).statusCode).toBe(503);
@@ -59,7 +59,7 @@ describe("GET /push/vapid-public-key", () => {
   it("returns the configured public key", async () => {
     process.env.VAPID_PUBLIC_KEY = "public-key";
     process.env.VAPID_PRIVATE_KEY = "private-key";
-    const response = await run(getRoute("get", "/push/vapid-public-key"), {});
+    const response = await run(getRoute("get", "/vapid-public-key"), {});
     expect(response.statusCode).toBe(200);
     expect(response.body).toEqual({ publicKey: "public-key" });
   });
@@ -67,7 +67,7 @@ describe("GET /push/vapid-public-key", () => {
 
 describe("POST /push/subscribe", () => {
   it("rejects empty and malformed subscriptions", async () => {
-    const handler = getRoute("post", "/push/subscribe");
+    const handler = getRoute("post", "/subscribe");
     expect((await run(handler, { body: {}, user: { userId: "user-1" } })).statusCode).toBe(400);
     expect((await run(handler, { body: { ...validSubscription, endpoint: "http://push.example.test/sub" }, user: { userId: "user-1" } })).statusCode).toBe(400);
     expect((await run(handler, { body: { ...validSubscription, keys: { p256dh: "", auth: "a" } }, user: { userId: "user-1" } })).statusCode).toBe(400);
@@ -75,7 +75,7 @@ describe("POST /push/subscribe", () => {
   });
   it("saves a correct subscription for the authenticated user", async () => {
     upsertMock.mockResolvedValue({});
-    const response = await run(getRoute("post", "/push/subscribe"), { body: validSubscription, user: { userId: "user-1" } });
+    const response = await run(getRoute("post", "/subscribe"), { body: validSubscription, user: { userId: "user-1" } });
     expect(response.statusCode).toBe(201);
     expect(response.body).toEqual({ message: "Push subscription saved." });
     expect(upsertMock).toHaveBeenCalledWith({
@@ -86,7 +86,7 @@ describe("POST /push/subscribe", () => {
   });
   it("returns 500 if saving the subscription fails", async () => {
     upsertMock.mockRejectedValue(new Error("db"));
-    const response = await run(getRoute("post", "/push/subscribe"), { body: validSubscription, user: { userId: "user-1" } });
+    const response = await run(getRoute("post", "/subscribe"), { body: validSubscription, user: { userId: "user-1" } });
     expect(response.statusCode).toBe(500);
     expect(response.body).toEqual({ message: "Failed to save push subscription." });
   });

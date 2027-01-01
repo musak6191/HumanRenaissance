@@ -1,10 +1,9 @@
 import express from "express";
-import { randomUUID } from "node:crypto";
-import prisma from "../prisma.js";
+import { savePushSubscription } from "./push.service.js";
 
 const router = express.Router();
 
-router.get("/push/vapid-public-key", (_request, response) => {
+router.get("/vapid-public-key", (_request, response) => {
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   if (!publicKey || !process.env.VAPID_PRIVATE_KEY) {
     response.status(503).json({ message: "Push notifications are not configured." });
@@ -14,7 +13,7 @@ router.get("/push/vapid-public-key", (_request, response) => {
   response.json({ publicKey });
 });
 
-router.post("/push/subscribe", async (request, response) => {
+router.post("/subscribe", async (request, response) => {
   const subscription = request.body;
   const endpoint = subscription?.endpoint;
   const p256dh = subscription?.keys?.p256dh;
@@ -45,20 +44,11 @@ router.post("/push/subscribe", async (request, response) => {
   }
 
   try {
-    await prisma.pushSubscription.upsert({
-      where: { endpoint },
-      create: {
-        id: randomUUID(),
-        endpoint,
-        p256dh,
-        auth,
-        userId: request.user.userId,
-      },
-      update: {
-        p256dh,
-        auth,
-        userId: request.user.userId,
-      },
+    await savePushSubscription({
+      endpoint,
+      p256dh,
+      auth,
+      userId: request.user.userId,
     });
 
     response.status(201).json({ message: "Push subscription saved." });

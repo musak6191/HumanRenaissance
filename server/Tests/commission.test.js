@@ -67,7 +67,7 @@ vi.mock("../../server/modules/commission/chat.service.js", () => ({
   activeCommissionWhere: (...args) => activeCommissionWhereMock(...args),
 }));
 
-import commissionRouter from "../../server/routes/commission.js";
+import commissionRouter from "../../server/modules/commission/commission.routes.js";
 
 function matchesPath(routePath, targetPath) {
   return Array.isArray(routePath)
@@ -142,10 +142,10 @@ const baseCommissionRecord = {
 };
 
 describe("Commission tasks routes", () => {
-  const getTasksStack = getRouteStack("get", "/commission/:id/tasks");
-  const createTaskStack = getRouteStack("post", "/commission/:id/tasks");
-  const updateTaskStack = getRouteStack("put", "/commission/:id/tasks/:taskId");
-  const deleteTaskStack = getRouteStack("delete", "/commission/:id/tasks/:taskId");
+  const getTasksStack = getRouteStack("get", "/:id/tasks");
+  const createTaskStack = getRouteStack("post", "/:id/tasks");
+  const updateTaskStack = getRouteStack("put", "/:id/tasks/:taskId");
+  const deleteTaskStack = getRouteStack("delete", "/:id/tasks/:taskId");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -421,7 +421,7 @@ describe("Commission tasks routes", () => {
 });
 
 describe("POST /commission/:id/close", () => {
-  const closeStack = getRouteStack("post", "/commission/:id/close");
+  const closeStack = getRouteStack("post", "/:id/close");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -514,9 +514,9 @@ describe("POST /commission/:id/close", () => {
 });
 
 describe("GET /commission and GET /commission/artgroup and GET /commission/:id", () => {
-  const listStack = getRouteStack("get", "/commission");
-  const artgroupStack = getRouteStack("get", "/commission/artgroup");
-  const getByIdStack = getRouteStack("get", "/commission/:id");
+  const listStack = getRouteStack("get", "/");
+  const artgroupStack = getRouteStack("get", "/artgroup");
+  const getByIdStack = getRouteStack("get", "/:id");
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -664,10 +664,10 @@ describe("GET /commission and GET /commission/artgroup and GET /commission/:id",
 });
 
 describe("POST /commission/:id/apply and decline", () => {
-  const applyStack = getRouteStack("post", "/commission/:id/apply");
+  const applyStack = getRouteStack("post", "/:id/apply");
   const declineStack = getRouteStack(
     "post",
-    "/commission/:id/applicants/:artistId/decline",
+    "/:id/applicants/:artistId/decline",
   );
 
   beforeEach(() => {
@@ -773,7 +773,7 @@ describe("POST /commission/:id/apply and decline", () => {
 });
 
 describe("POST /commission", () => {
-  const createStack = getRouteStack("post", "/commission");
+  const createStack = getRouteStack("post", "/");
   const validBody = {
     prompt: "  Paint a portrait  ",
     budget: 300,
@@ -902,7 +902,7 @@ describe("POST /commission", () => {
 });
 
 describe("PUT /commission/:id", () => {
-  const updateStack = getRouteStack("put", "/commission/:id");
+  const updateStack = getRouteStack("put", "/:id");
   const validUpdateBody = {
     prompt: "Updated portrait",
     commissionerId: "commissioner-1",
@@ -1070,7 +1070,7 @@ describe("PUT /commission/:id", () => {
 });
 
 describe("DELETE /commission/:id", () => {
-  const deleteStack = getRouteStack("delete", "/commission/:id");
+  const deleteStack = getRouteStack("delete", "/:id");
 
   beforeEach(() => {
     vi.clearAllMocks();

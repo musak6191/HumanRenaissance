@@ -1,9 +1,9 @@
 import express from "express";
-import prisma from "../prisma.js";
-import { requireAccountType } from "../middleware/accountType.js";
-import { getRandomLandLocation } from "../modules/artgroup/artscape/artscapeLandCheck.js";
-import { getArtGroupTerritoryRadiusMeters } from "../modules/artgroup/artscape/artscapeTerritorialGrow.js";
-import { acceptMember, createArtgroup, createArtWar, declineMember, deleteArtgroup, getArtWar, getArtboard, getSelfArtgroup, getSpecificArtgroup, joinArtgroup, kickMember, leaveArtgroup, listArtgroups, listJoinableArtgroups, loadAdministration, updateArtboard, updateArtgroup, updatePermissionArtboard } from "../modules/artgroup/artgroup.service.js";
+import prisma from "../../prisma.js";
+import { requireAccountType } from "../../middleware/accountType.js";
+import { getRandomLandLocation } from "./artscape/artscapeLandCheck.js";
+import { getArtGroupTerritoryRadiusMeters } from "./artscape/artscapeTerritorialGrow.js";
+import { acceptMember, createArtgroup, createArtWar, declineMember, deleteArtgroup, getArtWar, getArtboard, getSelfArtgroup, getSpecificArtgroup, joinArtgroup, kickMember, leaveArtgroup, listArtgroups, listJoinableArtgroups, loadAdministration, updateArtboard, updateArtgroup, updatePermissionArtboard } from "./artgroup.service.js";
 
 const router = express.Router();
 const artistOnly = requireAccountType("artist");
@@ -62,7 +62,7 @@ const findArtistsInOtherArtGroups = async (artistIds, artGroupId) => {
   });
   return memberships.map(({ artistId }) => artistId);
 };
-router.get("/artgroup", async (request, response) => {
+router.get("/", async (request, response) => {
   try {
     response.json(await listArtgroups(request.body, request.user.userId));
   } catch (error) {
@@ -71,7 +71,7 @@ router.get("/artgroup", async (request, response) => {
   }
 });
 
-router.get("/artgroup/joinable", artistOnly, async (request, response) => {
+router.get("/joinable", artistOnly, async (request, response) => {
   try {
     response.json(await listJoinableArtgroups(request.query, request.user.userId));
   } catch (error) {
@@ -84,7 +84,7 @@ router.get("/artgroup/joinable", artistOnly, async (request, response) => {
   }
 });
 
-router.get("/artgroup/war", artistOnly, async (request, response) => {
+router.get("/war", artistOnly, async (request, response) => {
   try {
     response.json(await getArtWar(request.body, request.user.userId));
   } catch (error) {
@@ -97,7 +97,7 @@ router.get("/artgroup/war", artistOnly, async (request, response) => {
   }
 });
 
-router.post("/artgroup/war", artistOnly, async (request, response) => {
+router.post("/war", artistOnly, async (request, response) => {
   try {
     const result = await createArtWar(request.body, request.user.userId);
     response.status(201).json(result);
@@ -111,7 +111,7 @@ router.post("/artgroup/war", artistOnly, async (request, response) => {
   }
 });
 
-router.get("/artgroup/mine", artistOnly, async (request, response) => {
+router.get("/mine", artistOnly, async (request, response) => {
   try {
     response.json(await getSelfArtgroup(request.body, request.user.userId));
   } catch (error) {
@@ -120,7 +120,7 @@ router.get("/artgroup/mine", artistOnly, async (request, response) => {
   }
 });
 
-router.get("/artgroup/administration", artistOnly, async (request, response) => {
+router.get("/administration", artistOnly, async (request, response) => {
   try {
     response.json(await loadAdministration(request.body, request.user.userId));
   } catch (error) {
@@ -133,7 +133,7 @@ router.get("/artgroup/administration", artistOnly, async (request, response) => 
   }
 });
 
-router.get("/artgroup/:id/board", artistOnly, async (request, response) => {
+router.get("/:id/board", artistOnly, async (request, response) => {
   try {
     response.json(await getArtboard({ ...request.body, id: request.params.id }, request.user.userId));
   } catch (error) {
@@ -146,7 +146,7 @@ router.get("/artgroup/:id/board", artistOnly, async (request, response) => {
   }
 });
 
-router.put("/artgroup/:id/board", artistOnly, async (request, response) => {
+router.put("/:id/board", artistOnly, async (request, response) => {
   try {
     const updatedArtGroup = await updateArtboard({ ...request.body, id: request.params.id }, request.user.userId);
     response.json(updatedArtGroup);
@@ -160,7 +160,7 @@ router.put("/artgroup/:id/board", artistOnly, async (request, response) => {
   }
 });
 
-router.patch("/artgroup/:id/board-permissions", artistOnly, async (request, response) => {
+router.patch("/:id/board-permissions", artistOnly, async (request, response) => {
   try {
     const result = await updatePermissionArtboard(
       { ...request.body, id: request.params.id },
@@ -178,7 +178,7 @@ router.patch("/artgroup/:id/board-permissions", artistOnly, async (request, resp
 });
 
 router.post(
-  "/artgroup/:id/requests/:artistId/accept",
+  "/:id/requests/:artistId/accept",
   artistOnly,
   async (request, response) => {
     try {
@@ -196,7 +196,7 @@ router.post(
 );
 
 router.delete(
-  "/artgroup/:id/requests/:artistId",
+  "/:id/requests/:artistId",
   artistOnly,
   async (request, response) => {
     try {
@@ -214,7 +214,7 @@ router.delete(
 );
 
 router.delete(
-  "/artgroup/:id/members/:artistId",
+  "/:id/members/:artistId",
   artistOnly,
   async (request, response) => {
     try {
@@ -231,7 +231,7 @@ router.delete(
   },
 );
 
-router.delete("/artgroup/:id/leave", artistOnly, async (request, response) => {
+router.delete("/:id/leave", artistOnly, async (request, response) => {
   try {
     await leaveArtgroup({ ...request.body, id: request.params.id }, request.user.userId);
     response.status(204).send();
@@ -245,7 +245,7 @@ router.delete("/artgroup/:id/leave", artistOnly, async (request, response) => {
   }
 });
 
-router.get("/artgroup/:id", artistOnly, async (request, response) => {
+router.get("/:id", artistOnly, async (request, response) => {
   try {
     response.json(await getSpecificArtgroup({ ...request.body, id: request.params.id }, request.user.userId));
   } catch (error) {
@@ -258,7 +258,7 @@ router.get("/artgroup/:id", artistOnly, async (request, response) => {
   }
 });
 
-router.post("/artgroup/:id/join", artistOnly, async (request, response) => {
+router.post("/:id/join", artistOnly, async (request, response) => {
   try {
     const result = await joinArtgroup({ ...request.body, id: request.params.id }, request.user.userId);
     response.status(result.status).json(result.body);
@@ -272,7 +272,7 @@ router.post("/artgroup/:id/join", artistOnly, async (request, response) => {
   }
 });
 
-router.post("/artgroup", artistOnly, async (request, response) => {
+router.post("/", artistOnly, async (request, response) => {
   try {
     const artGroup = await createArtgroup(request.body, request.user.userId);
     response.status(201).json(artGroup);
@@ -292,7 +292,7 @@ router.post("/artgroup", artistOnly, async (request, response) => {
   }
 });
 
-router.put("/artgroup/:id", artistOnly, async (request, response) => {
+router.put("/:id", artistOnly, async (request, response) => {
   try {
     const artGroup = await updateArtgroup({ ...request.body, id: request.params.id }, request.user.userId);
     response.json(artGroup);
@@ -312,7 +312,7 @@ router.put("/artgroup/:id", artistOnly, async (request, response) => {
   }
 });
 
-router.delete("/artgroup/:id", artistOnly, async (request, response) => {
+router.delete("/:id", artistOnly, async (request, response) => {
   try {
     await deleteArtgroup({ ...request.body, id: request.params.id }, request.user.userId);
     response.status(204).send();

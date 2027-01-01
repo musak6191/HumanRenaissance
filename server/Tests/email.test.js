@@ -15,7 +15,7 @@ vi.mock("resend", () => ({
   },
 }));
 vi.mock("@react-email/render", () => ({ render: (...args) => renderMock(...args) }));
-vi.mock("../emails/PasswordResetEmail.js", () => ({ default: () => null }));
+vi.mock("../services/PasswordResetEmail.js", () => ({ default: () => null }));
 
 import { sendPasswordResetEmail } from "../services/emailService.js";
 

@@ -1,11 +1,11 @@
 import express from "express";
-import { requireAccountType } from "../middleware/accountType.js";
-import { createCommissioner, deleteCommissioner, getAllCommissioner, getCommissioner, updateCommissioner } from "../modules/myProfile/commissioner.service.js";
+import { requireAccountType } from "../../middleware/accountType.js";
+import { createCommissioner, deleteCommissioner, getAllCommissioner, getCommissioner, updateCommissioner } from "./commissioner.service.js";
 
 const router = express.Router();
 const commissionerOnly = requireAccountType("commissioner");
 
-router.get("/commissioner", async (request, response) => {
+router.get("/", async (request, response) => {
   try {
     response.json(await getAllCommissioner(request.body, request.user.userId));
   } catch (error) {
@@ -14,7 +14,7 @@ router.get("/commissioner", async (request, response) => {
   }
 });
 
-router.get("/commissioner/:id", async (request, response) => {
+router.get("/:id", async (request, response) => {
   try {
     response.json(
       await getCommissioner(
@@ -32,7 +32,7 @@ router.get("/commissioner/:id", async (request, response) => {
   }
 });
 
-router.post("/commissioner", commissionerOnly, async (request, response) => {
+router.post("/", commissionerOnly, async (request, response) => {
   try {
     response.status(201).json(await createCommissioner(request.body, request.user.userId));
   } catch (error) {
@@ -45,7 +45,7 @@ router.post("/commissioner", commissionerOnly, async (request, response) => {
   }
 });
 
-router.put("/commissioner/:id", commissionerOnly, async (request, response) => {
+router.put("/:id", commissionerOnly, async (request, response) => {
   try {
     response.json(
       await updateCommissioner(
@@ -63,7 +63,7 @@ router.put("/commissioner/:id", commissionerOnly, async (request, response) => {
   }
 });
 
-router.delete("/commissioner/:id", commissionerOnly, async (request, response) => {
+router.delete("/:id", commissionerOnly, async (request, response) => {
   try {
     await deleteCommissioner(
       { ...request.body, id: request.params.id },

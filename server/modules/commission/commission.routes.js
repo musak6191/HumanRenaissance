@@ -1,9 +1,9 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
-import prisma from "../prisma.js";
-import { requireAccountType } from "../middleware/accountType.js";
-import { activeCommissionWhere } from "../modules/commission/chat.service.js";
-import { applyCommission, closeCommission, createCommission, createTaskCommission, declineApplicant, deleteCommission, deleteTaskCommission, ensureCommissionChat, getArtgroupOfComissionArtists, getSpecificCommission, listCommissions, listTaskCommission, updateCommission, updateTaskCommission } from "../modules/commission/commission.service.js";
+import prisma from "../../prisma.js";
+import { requireAccountType } from "../../middleware/accountType.js";
+import { activeCommissionWhere } from "./chat.service.js";
+import { applyCommission, closeCommission, createCommission, createTaskCommission, declineApplicant, deleteCommission, deleteTaskCommission, ensureCommissionChat, getArtgroupOfComissionArtists, getSpecificCommission, listCommissions, listTaskCommission, updateCommission, updateTaskCommission } from "./commission.service.js";
 
 const router = express.Router();
 const commissionerOnly = requireAccountType("commissioner");
@@ -122,7 +122,7 @@ const hasValidCommissionUpdateDetails = ({
       : artistIds.length === 1
     : fusionCommission || artistIds.length === 0 || artistIds.length === 1);
 
-router.get("/commission/:id/tasks", async (request, response) => {
+router.get("/:id/tasks", async (request, response) => {
   try {
     const tasks = await listTaskCommission({ ...request.body, id: request.params.id, accountType: request.user.accountType }, request.user.userId);
     response.json(tasks);
@@ -136,7 +136,7 @@ router.get("/commission/:id/tasks", async (request, response) => {
   }
 });
 
-router.post("/commission/:id/tasks", async (request, response) => {
+router.post("/:id/tasks", async (request, response) => {
   try {
     const task = await createTaskCommission({ ...request.body, id: request.params.id, accountType: request.user.accountType }, request.user.userId);
     response.status(201).json(task);
@@ -150,7 +150,7 @@ router.post("/commission/:id/tasks", async (request, response) => {
   }
 });
 
-router.put("/commission/:id/tasks/:taskId", async (request, response) => {
+router.put("/:id/tasks/:taskId", async (request, response) => {
   try {
     const updatedTask = await updateTaskCommission({ ...request.body, id: request.params.id, taskId: request.params.taskId, accountType: request.user.accountType }, request.user.userId);
     response.json(updatedTask);
@@ -164,7 +164,7 @@ router.put("/commission/:id/tasks/:taskId", async (request, response) => {
   }
 });
 
-router.delete("/commission/:id/tasks/:taskId", async (request, response) => {
+router.delete("/:id/tasks/:taskId", async (request, response) => {
   try {
     await deleteTaskCommission({ ...request.body, id: request.params.id, taskId: request.params.taskId, accountType: request.user.accountType }, request.user.userId);
     response.status(204).send();
@@ -178,7 +178,7 @@ router.delete("/commission/:id/tasks/:taskId", async (request, response) => {
   }
 });
 
-router.post("/commission/:id/close", commissionerOnly, async (request, response) => {
+router.post("/:id/close", commissionerOnly, async (request, response) => {
   try {
     await closeCommission({ id: request.params.id }, request.user.userId);
     response.status(204).send();
@@ -192,7 +192,7 @@ router.post("/commission/:id/close", commissionerOnly, async (request, response)
   }
 });
 
-router.get(["/commission", "/commissions"], async (request, response) => {
+router.get("/", async (request, response) => {
   try {
     response.json(await listCommissions({ accountType: request.user.accountType }, request.user.userId));
   } catch (error) {
@@ -201,7 +201,7 @@ router.get(["/commission", "/commissions"], async (request, response) => {
   }
 });
 
-router.get("/commission/artgroup", artistOnly, async (request, response) => {
+router.get("/artgroup", artistOnly, async (request, response) => {
   try {
     response.json(await getArtgroupOfComissionArtists({}, request.user.userId));
   } catch (error) {
@@ -210,7 +210,7 @@ router.get("/commission/artgroup", artistOnly, async (request, response) => {
   }
 });
 
-router.get("/commission/:id", async (request, response) => {
+router.get("/:id", async (request, response) => {
   try {
     const commission = await getSpecificCommission({ ...request.body, id: request.params.id, accountType: request.user.accountType }, request.user.userId);
     response.json(commission);
@@ -224,7 +224,7 @@ router.get("/commission/:id", async (request, response) => {
   }
 });
 
-router.post("/commission/:id/apply", artistOnly, async (request, response) => {
+router.post("/:id/apply", artistOnly, async (request, response) => {
   try {
     const result = await applyCommission({ ...request.body, id: request.params.id }, request.user.userId);
     response.status(201).json(result);
@@ -239,7 +239,7 @@ router.post("/commission/:id/apply", artistOnly, async (request, response) => {
 });
 
 router.post(
-  "/commission/:id/applicants/:artistId/decline",
+  "/:id/applicants/:artistId/decline",
   commissionerOnly,
   async (request, response) => {
     try {
@@ -256,7 +256,7 @@ router.post(
   },
 );
 
-router.post(["/commission", "/commissions"], commissionerOnly, async (request, response) => {
+router.post("/", commissionerOnly, async (request, response) => {
   try {
     const commission = await createCommission(request.body, request.user.userId);
     response.status(201).json(commission);
@@ -270,7 +270,7 @@ router.post(["/commission", "/commissions"], commissionerOnly, async (request, r
   }
 });
 
-router.put("/commission/:id", commissionerOnly, async (request, response) => {
+router.put("/:id", commissionerOnly, async (request, response) => {
   try {
     const commission = await updateCommission({ ...request.body, id: request.params.id }, request.user.userId);
     response.json(commission);
@@ -284,7 +284,7 @@ router.put("/commission/:id", commissionerOnly, async (request, response) => {
   }
 });
 
-router.delete("/commission/:id", commissionerOnly, async (request, response) => {
+router.delete("/:id", commissionerOnly, async (request, response) => {
   try {
     await deleteCommission({ id: request.params.id }, request.user.userId);
     response.status(204).send();

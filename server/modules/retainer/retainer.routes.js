@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAccountType } from "../middleware/accountType.js";
+import { requireAccountType } from "../../middleware/accountType.js";
 import {
   approveRetainer,
   CommissionServiceError,
@@ -10,7 +10,7 @@ import {
   listPendingRetainerOffers,
   respondToRetainerOffer,
   updateRetainer,
-} from "../modules/retainer/retainer.service.js";
+} from "./retainer.service.js";
 
 const router = express.Router();
 const commissionerOnly = requireAccountType("commissioner");
@@ -25,7 +25,7 @@ function respondWithServiceError(response, error, operation) {
   response.status(500).json({ message: "Failed to process retainer request." });
 }
 
-router.get("/retainers", commissionerOnly, async (request, response) => {
+router.get("/", commissionerOnly, async (request, response) => {
   try {
     response.json(await listCommissionerRetainers(request.user.userId));
   } catch (error) {
@@ -37,7 +37,7 @@ router.get("/retainers", commissionerOnly, async (request, response) => {
   }
 });
 
-router.get("/retainers/artgroup", artistOnly, async (request, response) => {
+router.get("/artgroup", artistOnly, async (request, response) => {
   try {
     response.json(await listArtGroupRetainers(request.user.userId));
   } catch (error) {
@@ -45,7 +45,7 @@ router.get("/retainers/artgroup", artistOnly, async (request, response) => {
   }
 });
 
-router.get("/retainers/offers", artistOnly, async (request, response) => {
+router.get("/offers", artistOnly, async (request, response) => {
   try {
     response.json(await listPendingRetainerOffers(request.user.userId));
   } catch (error) {
@@ -53,7 +53,7 @@ router.get("/retainers/offers", artistOnly, async (request, response) => {
   }
 });
 
-router.post("/retainers", commissionerOnly, async (request, response) => {
+router.post("/", commissionerOnly, async (request, response) => {
   try {
     const retainer = await createRetainer(request.user.userId, request.body || {});
     response.status(201).json(retainer);
@@ -62,7 +62,7 @@ router.post("/retainers", commissionerOnly, async (request, response) => {
   }
 });
 
-router.post("/retainers/:id/cancel", async (request, response) => {
+router.post("/:id/cancel", async (request, response) => {
   if (!["commissioner", "artist"].includes(request.user.accountType)) {
     response.status(403).json({ message: "This account cannot access this resource." });
     return;
@@ -77,7 +77,7 @@ router.post("/retainers/:id/cancel", async (request, response) => {
   }
 });
 
-router.post("/retainers/:id/approve", artistOnly, async (request, response) => {
+router.post("/:id/approve", artistOnly, async (request, response) => {
   try {
     response.json(
       await approveRetainer(request.user.userId, request.params.id),
@@ -87,7 +87,7 @@ router.post("/retainers/:id/approve", artistOnly, async (request, response) => {
   }
 });
 
-router.patch("/retainers/:id", commissionerOnly, async (request, response) => {
+router.patch("/:id", commissionerOnly, async (request, response) => {
   try {
     const retainer = await updateRetainer(
       request.user.userId,
@@ -101,7 +101,7 @@ router.patch("/retainers/:id", commissionerOnly, async (request, response) => {
 });
 
 router.post(
-  "/retainers/:id/cycles/:cycleId/accept",
+  "/:id/cycles/:cycleId/accept",
   artistOnly,
   async (request, response) => {
     try {
@@ -126,7 +126,7 @@ router.post(
 );
 
 router.post(
-  "/retainers/:id/cycles/:cycleId/decline",
+  "/:id/cycles/:cycleId/decline",
   artistOnly,
   async (request, response) => {
     try {

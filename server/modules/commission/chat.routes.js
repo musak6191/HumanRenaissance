@@ -1,5 +1,5 @@
 import express from "express";
-import prisma from "../prisma.js";
+import prisma from "../../prisma.js";
 import {
   ChatServiceError,
   createChatMessage,
@@ -8,12 +8,12 @@ import {
   readChat,
   getSpecificChat,
   respondToPriceOffer,
-} from "../modules/commission/chat.service.js";
-import { broadcastChatEvent } from "../socket.js";
+} from "./chat.service.js";
+import { broadcastChatEvent } from "../../socket.js";
 
 const router = express.Router();
 
-router.get("/chat", async (request, response) => {
+router.get("/", async (request, response) => {
   try {
     const result = await getChat(
       { ...request.body, ...request.query, accountType: request.user.accountType },
@@ -30,7 +30,7 @@ router.get("/chat", async (request, response) => {
   }
 });
 
-router.get("/chat/commission/:commissionId", async (request, response) => {
+router.get("/commission/:commissionId", async (request, response) => {
   try {
     const result = await getAssignedChat(
       {
@@ -51,7 +51,7 @@ router.get("/chat/commission/:commissionId", async (request, response) => {
   }
 });
 
-router.get("/chat/:id", async (request, response) => {
+router.get("/:id", async (request, response) => {
   try {
     const result = await getSpecificChat(
       {
@@ -73,7 +73,7 @@ router.get("/chat/:id", async (request, response) => {
   }
 });
 
-router.post("/chat/:id/read", async (request, response) => {
+router.post("/:id/read", async (request, response) => {
   try {
     await readChat(
       { ...request.body, id: request.params.id, accountType: request.user.accountType },
@@ -90,13 +90,13 @@ router.post("/chat/:id/read", async (request, response) => {
   }
 });
 
-router.post("/chat", (_request, response) => {
+router.post("/", (_request, response) => {
   response.status(405).json({
     message: "Chats are created automatically when a commission becomes active.",
   });
 });
 
-router.post("/chat/:id/message", async (request, response) => {
+router.post("/:id/message", async (request, response) => {
   try {
     const message = await createChatMessage(request.params.id, request.user, request.body);
     await broadcastChatEvent(request.params.id, "chat:message", message);
@@ -111,7 +111,7 @@ router.post("/chat/:id/message", async (request, response) => {
   }
 });
 
-router.post("/chat/:id/message/:messageId/offer-response", async (request, response) => {
+router.post("/:id/message/:messageId/offer-response", async (request, response) => {
   try {
     const result = await respondToPriceOffer(
       request.params.id,
@@ -138,11 +138,11 @@ router.post("/chat/:id/message/:messageId/offer-response", async (request, respo
   }
 });
 
-router.put("/chat/:id", (_request, response) => {
+router.put("/:id", (_request, response) => {
   response.status(405).json({ message: "Chat participants are controlled by their commission." });
 });
 
-router.delete("/chat/:id", (_request, response) => {
+router.delete("/:id", (_request, response) => {
   response.status(405).json({ message: "Chats are managed by their commission." });
 });
 

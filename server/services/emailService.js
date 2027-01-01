@@ -1,7 +1,7 @@
 import React from "react";
 import { Resend } from "resend";
 import { render } from "@react-email/render";
-import PasswordResetEmail from "../emails/PasswordResetEmail.js";
+import PasswordResetEmail from "./PasswordResetEmail.js";
 
 export async function sendPasswordResetEmail(email, token) {
   const apiKey = process.env.RESEND_API_KEY;

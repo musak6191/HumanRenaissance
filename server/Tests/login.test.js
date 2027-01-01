@@ -69,11 +69,11 @@ vi.mock("../../server/services/emailService.js", () => ({
 }));
 
 import LoginPage from "../../app/login/page.jsx";
-import authRouter from "../../server/routes/auth.js";
+import authRouter from "../../server/modules/auth/auth.routes.js";
 
 function getPostLoginHandler() {
   const layer = authRouter.stack.find(
-    (entry) => entry.route?.path === "/auth/login" && entry.route.methods.post,
+    (entry) => entry.route?.path === "/login" && entry.route.methods.post,
   );
   return layer.route.stack[layer.route.stack.length - 1].handle;
 }

@@ -9,6 +9,8 @@
 
 The hostnames above are deployment examples, not configured production domains. In production, point the frontend and `/api` (and Socket.IO) to the appropriate Node.js services, set `FRONTEND_URL`, `DATABASE_URL`, and required secrets in the hosting environment, and use HTTPS. The default local setup runs the frontend and backend as separate processes; it does not serve the frontend through Express static files.
 
+Backend routes and services live together under `server/modules/`. Each router uses paths relative to its context and is mounted by `server/index.js` at its `/api/...` prefix; service logic stays in the corresponding context module.
+
 The frontend is built with React 19 components inside the Next.js 15 App Router (`app/`). React renders the interface; Next.js provides the application structure, routing, and production build/server. In this project, Next.js runs on port `5173`, while Express is a separate API and Socket.IO server on port `3000`.
 
 ## Commission API

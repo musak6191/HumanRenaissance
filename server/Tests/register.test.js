@@ -71,11 +71,11 @@ vi.mock("../../server/services/emailService.js", () => ({
 }));
 
 import RegisterPage from "../../app/register/page.jsx";
-import authRouter from "../../server/routes/auth.js";
+import authRouter from "../../server/modules/auth/auth.routes.js";
 
 function getPostRegisterHandler() {
   const layer = authRouter.stack.find(
-    (entry) => entry.route?.path === "/auth/register" && entry.route.methods.post,
+    (entry) => entry.route?.path === "/register" && entry.route.methods.post,
   );
   return layer.route.stack[layer.route.stack.length - 1].handle;
 }

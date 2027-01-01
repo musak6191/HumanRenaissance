@@ -3,7 +3,7 @@ import {
   createArtScapeStroke,
   getArtScapeHomeArea,
   getArtScapeStrokes,
-} from "../modules/artgroup/artscape/artscape.service.js";
+} from "./artscape.service.js";
 
 const router = express.Router();
 
@@ -49,7 +49,7 @@ function isValidStroke({ points, color }) {
   );
 }
 
-router.get("/artscape/location", async (request, response) => {
+router.get("/location", async (request, response) => {
   try {
     response.json(await getArtScapeHomeArea(request.user));
   } catch (error) {
@@ -62,7 +62,7 @@ router.get("/artscape/location", async (request, response) => {
   }
 });
 
-router.get("/artscape/strokes", async (request, response) => {
+router.get("/strokes", async (request, response) => {
   const bounds = parseBounds(request.query);
   if (!bounds) {
     response.status(400).json({ message: "Valid map bounds are required." });
@@ -82,7 +82,7 @@ router.get("/artscape/strokes", async (request, response) => {
   }
 });
 
-router.post("/artscape/strokes", async (request, response) => {
+router.post("/strokes", async (request, response) => {
   const { points, color } = request.body;
   if (!isValidStroke({ points, color })) {
     response.status(400).json({ message: "The stroke data is invalid." });

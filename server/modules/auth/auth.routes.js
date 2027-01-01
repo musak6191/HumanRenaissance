@@ -1,8 +1,8 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
-import { authConfig } from "../authConfig.js";
-import authenticate from "../middleware/authenticate.js";
+import { authConfig } from "../../authConfig.js";
+import authenticate from "../../middleware/authenticate.js";
 import {
   AuthServiceError,
   createPWToken,
@@ -11,8 +11,8 @@ import {
   normalizeEmail,
   registerUser,
   resetPassword,
-} from "../modules/auth/auth.service.js";
-import prisma from "../prisma.js";
+} from "./auth.service.js";
+import prisma from "../../prisma.js";
 
 const router = express.Router();
 const createAuthToken = (user) =>
@@ -39,7 +39,7 @@ function clearAuthenticationCookie() {
   return "auth_token=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax";
 }
 
-router.post("/auth/register", async (request, response) => {
+router.post("/register", async (request, response) => {
   try {
     const user = await registerUser(request.body, randomUUID());
     response.setHeader("Set-Cookie", serializeCookie(createAuthToken(user)));
@@ -55,7 +55,7 @@ router.post("/auth/register", async (request, response) => {
   }
 });
 
-router.post("/auth/login", async (request, response) => {
+router.post("/login", async (request, response) => {
   try {
     const user = await loginUser(request.body);
     response.setHeader("Set-Cookie", serializeCookie(createAuthToken(user)));
@@ -73,7 +73,7 @@ router.post("/auth/login", async (request, response) => {
   }
 });
 
-router.post("/auth/password-reset", async (request, response) => {
+router.post("/password-reset", async (request, response) => {
   try {
     response.json(await resetPassword(request.body));
   } catch (error) {
@@ -87,7 +87,7 @@ router.post("/auth/password-reset", async (request, response) => {
   }
 });
 
-router.get("/auth/password-reset/:token", async (request, response) => {
+router.get("/password-reset/:token", async (request, response) => {
   try {
     await getPWToken(request.params.token);
     response.status(204).send();
@@ -102,7 +102,7 @@ router.get("/auth/password-reset/:token", async (request, response) => {
   }
 });
 
-router.post("/auth/password-reset/:token", async (request, response) => {
+router.post("/password-reset/:token", async (request, response) => {
   try {
     response.json(await createPWToken(request.body, request.params.token));
   } catch (error) {
@@ -116,12 +116,12 @@ router.post("/auth/password-reset/:token", async (request, response) => {
   }
 });
 
-router.post("/auth/logout", (_request, response) => {
+router.post("/logout", (_request, response) => {
   response.setHeader("Set-Cookie", clearAuthenticationCookie());
   response.status(204).send();
 });
 
-router.get("/auth/me", authenticate, (request, response) => {
+router.get("/me", authenticate, (request, response) => {
   response.json({
     user: {
       id: request.user.userId,
