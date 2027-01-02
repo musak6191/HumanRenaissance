@@ -3,51 +3,11 @@ import {
   createArtScapeStroke,
   getArtScapeHomeArea,
   getArtScapeStrokes,
+  isValidStroke,
+  parseBounds,
 } from "./artscape.service.js";
 
 const router = express.Router();
-
-function parseBounds(query) {
-  const bounds = {
-    north: Number(query.north),
-    south: Number(query.south),
-    east: Number(query.east),
-    west: Number(query.west),
-  };
-  if (
-    Object.values(bounds).some((value) => !Number.isFinite(value)) ||
-    bounds.north < bounds.south ||
-    bounds.north > 90 ||
-    bounds.south < -90 ||
-    bounds.east < -540 ||
-    bounds.east > 540 ||
-    bounds.west < -540 ||
-    bounds.west > 540
-  ) {
-    return null;
-  }
-  return bounds;
-}
-
-function isValidStroke({ points, color }) {
-  return (
-    Array.isArray(points) &&
-    points.length >= 1 &&
-    points.length <= 10000 &&
-    !points.some(
-      (point) =>
-        !point ||
-        !Number.isFinite(point.lat) ||
-        !Number.isFinite(point.lng) ||
-        point.lat < -90 ||
-        point.lat > 90 ||
-        point.lng < -180 ||
-        point.lng > 180,
-    ) &&
-    typeof color === "string" &&
-    /^#[0-9a-f]{6}$/i.test(color)
-  );
-}
 
 router.get("/location", async (request, response) => {
   try {

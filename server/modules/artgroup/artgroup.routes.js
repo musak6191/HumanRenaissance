@@ -1,67 +1,10 @@
 import express from "express";
-import prisma from "../../prisma.js";
 import { requireAccountType } from "../../middleware/accountType.js";
-import { getRandomLandLocation } from "./artscape/artscapeLandCheck.js";
-import { getArtGroupTerritoryRadiusMeters } from "./artscape/artscapeTerritorialGrow.js";
 import { acceptMember, createArtgroup, createArtWar, declineMember, deleteArtgroup, getArtWar, getArtboard, getSelfArtgroup, getSpecificArtgroup, joinArtgroup, kickMember, leaveArtgroup, listArtgroups, listJoinableArtgroups, loadAdministration, updateArtboard, updateArtgroup, updatePermissionArtboard } from "./artgroup.service.js";
 
 const router = express.Router();
 const artistOnly = requireAccountType("artist");
-const normalizeArtStyle = (artStyle) => artStyle.trim().toLowerCase();
-const maxLogoLength = 2_000_000;
-const maxArtboardLength = 2_000_000;
-const validStringList = (values) =>
-  values === undefined ||
-  (Array.isArray(values) &&
-    values.length <= 3 &&
-    values.every((value) => typeof value === "string" && Boolean(value.trim())) &&
-    new Set(values.map((value) => value.trim().toLowerCase())).size === values.length);
-const validArtistIds = (artistIds) =>
-  Array.isArray(artistIds) &&
-  new Set(artistIds).size === artistIds.length &&
-  artistIds.every((artistId) => typeof artistId === "string" && Boolean(artistId.trim()));
-const validLogo = (logo) =>
-  logo === undefined ||
-  (typeof logo === "string" &&
-    logo.length <= maxLogoLength &&
-    /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(logo));
-const validArtboard = (artboard) =>
-  typeof artboard === "string" &&
-  artboard.length <= maxArtboardLength &&
-  /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(artboard);
-const omitBoardFields = ({ artboard, membersCanEditBoard, ...artGroup }) => artGroup;
-const validVisibility = (visibility) =>
-  ["public", "private", "invitation"].includes(visibility);
 
-const validArtGroupData = ({ artStyle, interests, artistIds, visibility, logo }) =>
-  typeof artStyle === "string" &&
-  Boolean(artStyle.trim()) &&
-  validStringList(interests) &&
-  validArtistIds(artistIds) &&
-  validLogo(logo) &&
-  validVisibility(visibility);
-const findMissingArtistIds = async (artistIds) => {
-  if (artistIds.length === 0) return [];
-
-  const artists = await prisma.artist.findMany({
-    where: { id: { in: artistIds } },
-    select: { id: true },
-  });
-  const existingArtistIds = new Set(artists.map(({ id }) => id));
-  return artistIds.filter((artistId) => !existingArtistIds.has(artistId));
-};
-const findArtistsInOtherArtGroups = async (artistIds, artGroupId) => {
-  if (artistIds.length === 0) return [];
-
-  const memberships = await prisma.artGroupArtist.findMany({
-    where: {
-      artistId: { in: artistIds },
-      ...(artGroupId ? { artGroupId: { not: artGroupId } } : {}),
-    },
-    select: { artistId: true },
-  });
-  return memberships.map(({ artistId }) => artistId);
-};
 router.get("/", async (request, response) => {
   try {
     response.json(await listArtgroups(request.body, request.user.userId));

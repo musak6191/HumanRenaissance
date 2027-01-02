@@ -1,5 +1,8 @@
 import countriesLand from "@geo-maps/countries-land-10km";
 
+// This file contains the backend check whether
+// a stroke is placed on land or not
+
 const maximumLatitude = 80;
 const maximumLatitudeSin = Math.sin((maximumLatitude * Math.PI) / 180);
 const radiansToDegrees = 180 / Math.PI;

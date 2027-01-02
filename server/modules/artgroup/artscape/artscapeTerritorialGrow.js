@@ -2,6 +2,9 @@ export const baseTerritoryRadiusMeters = 15000;
 const radiusPerCompletionCreditMeters = 300;
 const earthRadiusMeters = 6371000;
 
+// This file contains the backend logic to perform the growth logic for
+// art group territories based on their commission completion credits
+
 export function distanceMeters(first, second) {
   const radians = (degrees) => (degrees * Math.PI) / 180;
   const latitudeDifference = radians(second.lat - first.lat);
