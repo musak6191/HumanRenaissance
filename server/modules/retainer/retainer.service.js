@@ -1,5 +1,9 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { ensureCommissionChat } from "../commission/commission.service.js";
+import { findArtgroupForRetainer } from "../artgroup/artgroup.service.js";
+import {
+  createCommissionForRetainer,
+  ensureCommissionChat,
+} from "../commission/commission.service.js";
 import prisma from "../../prisma.js";
 
 const validCadences = new Set(["WEEKLY", "MONTHLY"]);
@@ -175,10 +179,11 @@ export async function createRetainer(commissionerId, details) {
   const firstCycleEndsAt = addCadence(now, details.cadence);
 
   return prisma.$transaction(async (transaction) => {
-    const artGroup = await transaction.artGroup.findUnique({
-      where: { id: details.artGroupId },
-      select: { id: true },
-    });
+    const artGroup = await findArtgroupForRetainer(
+      commissionerId,
+      transaction,
+      details,
+    );
     if (!artGroup) {
       throw new CommissionServiceError(404, "Art group not found.");
     }
@@ -541,21 +546,18 @@ export async function respondToRetainerOffer(
     }
 
     const acceptedAt = new Date();
-    const commission = await transaction.commission.create({
-      data: {
-        id: randomUUID(),
-        commissionerId: cycle.retainer.commissionerId,
+    const commission = await createCommissionForRetainer(
+      cycle.retainer.commissionerId,
+      transaction,
+      {
+        artistId,
         prompt: cycle.retainer.prompt,
         budget: cycle.retainer.budget,
         timeline: cycle.retainer.timeline,
-        started: true,
-        fusionCommission: false,
-        enteredAt: acceptedAt,
-        startedAt: acceptedAt,
-        artists: { create: { artistId } },
-        artGroups: { create: { artGroupId: cycle.retainer.artGroupId } },
+        artGroupId: cycle.retainer.artGroupId,
+        acceptedAt,
       },
-    });
+    );
     await ensureCommissionChat(transaction, {
       commissionId: commission.id,
       artistId,

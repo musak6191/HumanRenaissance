@@ -24,7 +24,17 @@ export async function getCommissioner(data, userId) {
   return commissioner;
 }
 
-export async function createCommissioner(data, userId) {
+export function findUniqueCommissionerForCommission(_userId, transaction, data) {
+  return transaction.commissioner.findUnique({
+    where: { id: data.commissionerId },
+  });
+}
+
+export async function createCommissioner(
+  data,
+  userId,
+  { client = prisma, includeBiography = true } = {},
+) {
   const {
     surname,
     familyName,
@@ -34,16 +44,23 @@ export async function createCommissioner(data, userId) {
     country,
   } = data ?? {};
 
-  return prisma.commissioner.create({
+  return client.commissioner.create({
     data: {
       id: userId,
       surname,
       familyName,
-      biography,
+      ...(includeBiography ? { biography } : {}),
       city,
       zipCode,
       country,
     },
+  });
+}
+
+export function createCommissionerForAuth(userId, from, to) {
+  return createCommissioner(to, userId, {
+    client: from,
+    includeBiography: false,
   });
 }
 

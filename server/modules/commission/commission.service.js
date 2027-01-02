@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
 import prisma from "../../prisma.js";
+import {
+  findManyArtgroupsForCommission,
+  findUniqueArtgroupArtistForCommission,
+} from "../artgroup/artgroup.service.js";
+import { findManyArtistsforCommission } from "../myProfile/artist.service.js";
+import { findUniqueCommissionerForCommission } from "../myProfile/commissioner.service.js";
 import { activeCommissionWhere } from "./chat.service.js";
 
 export async function ensureCommissionChat(
@@ -17,6 +23,25 @@ export async function ensureCommissionChat(
       lastMessageAt: createdAt,
     },
     update: {},
+  });
+}
+
+export async function createCommissionForRetainer(userId, transaction, data) {
+  const { artistId, prompt, budget, timeline, artGroupId, acceptedAt } = data;
+  return transaction.commission.create({
+    data: {
+      id: randomUUID(),
+      commissionerId: userId,
+      prompt,
+      budget,
+      timeline,
+      started: true,
+      fusionCommission: false,
+      enteredAt: acceptedAt,
+      startedAt: acceptedAt,
+      artists: { create: { artistId } },
+      artGroups: { create: { artGroupId } },
+    },
   });
 }
 
@@ -82,7 +107,9 @@ async function addUnreadMessageStatus(commissions, participantId) {
 
 export async function listCommissions(data, userId) {
   if (data?.accountType === "artist") {
-    const membership = await prisma.artGroupArtist.findUnique({ where: { artistId: userId }, select: { artGroupId: true } });
+    const membership = await findUniqueArtgroupArtistForCommission(prisma, {
+      artistId: userId,
+    });
     const commissions = await prisma.commission.findMany({
       where: { completedAt: null, ...availableArtistCommissionWhere(userId, membership?.artGroupId) },
       include: {
@@ -104,9 +131,8 @@ export async function listCommissions(data, userId) {
 }
 
 export async function getArtgroupOfComissionArtists(_data, userId) {
-  const membership = await prisma.artGroupArtist.findUnique({
-    where: { artistId: userId },
-    select: { artGroupId: true },
+  const membership = await findUniqueArtgroupArtistForCommission(prisma, {
+    artistId: userId,
   });
   if (!membership) return [];
   const commissions = await prisma.commission.findMany({
@@ -128,9 +154,8 @@ export async function getArtgroupOfComissionArtists(_data, userId) {
 
 export async function applyCommission(data, userId) {
   const { id } = data ?? {};
-  const membership = await prisma.artGroupArtist.findUnique({
-    where: { artistId: userId },
-    select: { artGroupId: true },
+  const membership = await findUniqueArtgroupArtistForCommission(prisma, {
+    artistId: userId,
   });
   const commission = await prisma.commission.findFirst({
     where: {
@@ -179,7 +204,9 @@ export async function declineApplicant(data, userId) {
 export async function getSpecificCommission(data, userId) {
   const { id, accountType } = data ?? {};
   const membership = accountType === "artist"
-    ? await prisma.artGroupArtist.findUnique({ where: { artistId: userId }, select: { artGroupId: true } })
+    ? await findUniqueArtgroupArtistForCommission(prisma, {
+        artistId: userId,
+      })
     : null;
   const commission = await prisma.commission.findFirst({
     where: {
@@ -270,20 +297,22 @@ export async function updateCommission(data, userId) {
   if (commissionerId !== userId) throw serviceError(403, "You cannot update a commission for another user.");
   if (!hasValidArtGroupIds(artGroupIds)) throw badRequest("A commission can target at most two unique art groups.");
 
-  const [existingCommission, commissioner, artists] = await Promise.all([
-    prisma.commission.findFirst({ where: { id, commissionerId: userId, completedAt: null }, include: { artists: { select: { artistId: true } }, applicants: { select: { artistId: true } } } }),
-    prisma.commissioner.findUnique({ where: { id: commissionerId } }),
-    prisma.artist.findMany({ where: { id: { in: artistIds } }, select: { id: true } }),
-  ]);
-  if (!existingCommission) throw serviceError(404, "Commission not found.");
-  const artGroups = artGroupIds === undefined ? null : await prisma.artGroup.findMany({ where: { id: { in: artGroupIds } }, select: { id: true } });
-  if (artGroups && artGroups.length !== artGroupIds.length) throw badRequest("The requested art groups must be valid.");
-  if (fusionCommission !== existingCommission.fusionCommission) throw badRequest("A commission's fusion setting cannot be changed after creation.");
-  if (!commissioner || artists.length !== artistIds.length) throw badRequest("A valid prompt, commissionerId, artistIds, started, and fusionCommission are required.");
-  const eligibleArtistIds = new Set([...existingCommission.artists, ...existingCommission.applicants].map(({ artistId }) => artistId));
-  if (!artistIds.every((artistId) => eligibleArtistIds.has(artistId))) throw badRequest("Only artists who applied to this commission can be assigned.");
+  return prisma.$transaction(async (transaction) => {
+    const [existingCommission, commissioner, artists] = await Promise.all([
+      transaction.commission.findFirst({ where: { id, commissionerId: userId, completedAt: null }, include: { artists: { select: { artistId: true } }, applicants: { select: { artistId: true } } } }),
+      findUniqueCommissionerForCommission(userId, transaction, { commissionerId }),
+      findManyArtistsforCommission(userId, transaction, { artistIds }),
+    ]);
+    if (!existingCommission) throw serviceError(404, "Commission not found.");
+    const artGroups = artGroupIds === undefined
+      ? null
+      : await findManyArtgroupsForCommission(transaction, { artGroupIds });
+    if (artGroups && artGroups.length !== artGroupIds.length) throw badRequest("The requested art groups must be valid.");
+    if (fusionCommission !== existingCommission.fusionCommission) throw badRequest("A commission's fusion setting cannot be changed after creation.");
+    if (!commissioner || artists.length !== artistIds.length) throw badRequest("A valid prompt, commissionerId, artistIds, started, and fusionCommission are required.");
+    const eligibleArtistIds = new Set([...existingCommission.artists, ...existingCommission.applicants].map(({ artistId }) => artistId));
+    if (!artistIds.every((artistId) => eligibleArtistIds.has(artistId))) throw badRequest("Only artists who applied to this commission can be assigned.");
 
-  const updated = await prisma.$transaction(async (transaction) => {
     const commission = await transaction.commission.update({
       where: { id },
       data: {
@@ -295,15 +324,14 @@ export async function updateCommission(data, userId) {
       include: { artists: true, artGroups: true, applicants: true, declinedApplicants: true },
     });
     if (started) await ensureCommissionChat(transaction, { commissionId: commission.id, artistId: artistIds[0], commissionerId, createdAt: new Date() });
-    return commission;
+    return {
+      ...commission,
+      artistIds: commission.artists?.map(({ artistId }) => artistId) || [],
+      applicantIds: commission.applicants?.map(({ artistId }) => artistId) || [],
+      artGroupIds: commission.artGroups?.map(({ artGroupId }) => artGroupId) || [],
+      declinedApplicantIds: commission.declinedApplicants?.map(({ artistId }) => artistId) || [],
+    };
   });
-  return {
-    ...updated,
-    artistIds: updated.artists?.map(({ artistId }) => artistId) || [],
-    applicantIds: updated.applicants?.map(({ artistId }) => artistId) || [],
-    artGroupIds: updated.artGroups?.map(({ artGroupId }) => artGroupId) || [],
-    declinedApplicantIds: updated.declinedApplicants?.map(({ artistId }) => artistId) || [],
-  };
 }
 
 export async function createCommission(data, userId) {
@@ -349,10 +377,17 @@ export async function createCommission(data, userId) {
   }
 
   const [artists, applicants, artGroups] = await Promise.all([
-    prisma.artist.findMany({ where: { id: { in: requestedArtistIds } }, select: { id: true } }),
-    prisma.artist.findMany({ where: { id: { in: requestedApplicantIds } }, select: { id: true } }),
-    prisma.artGroup.findMany({ where: { id: { in: requestedArtGroupIds } }, select: { id: true } }),
+    findManyArtistsforCommission(userId, prisma, {
+      artistIds: requestedArtistIds,
+    }),
+    findManyArtistsforCommission(userId, prisma, {
+      artistIds: requestedApplicantIds,
+    }),
+    findManyArtgroupsForCommission(prisma, {
+      artGroupIds: requestedArtGroupIds,
+    }),
   ]);
+
   if (
     artists.length !== requestedArtistIds.length ||
     applicants.length !== requestedApplicantIds.length ||

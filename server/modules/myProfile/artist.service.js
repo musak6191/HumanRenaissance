@@ -43,7 +43,18 @@ export async function getArtist(data, userId) {
   return artist;
 }
 
-export async function createArtist(data, userId) {
+export function findManyArtistsforCommission(_userId, transaction, data) {
+  return transaction.artist.findMany({
+    where: { id: { in: data.artistIds } },
+    select: { id: true },
+  });
+}
+
+export async function createArtist(
+  data,
+  userId,
+  { client = prisma, includePortfolioPictures = true, includeBiography = true } = {},
+) {
   const {
     portfolioPictures,
     surname,
@@ -57,25 +68,37 @@ export async function createArtist(data, userId) {
     throw createError(400, "An artist can have at most 4 portfolio pictures.");
   }
 
-  return prisma.artist.create({
+  return client.artist.create({
     data: {
       id: userId,
       surname,
       familyName,
-      biography,
+      ...(includeBiography ? { biography } : {}),
       city,
       zipCode,
       country,
-      portfolioPictures: {
-        create: (portfolioPictures || []).map((objectKey, position) => ({
-          objectKey,
-          position,
-        })),
-      },
+      ...(includePortfolioPictures
+        ? {
+            portfolioPictures: {
+              create: (portfolioPictures || []).map((objectKey, position) => ({
+                objectKey,
+                position,
+              })),
+            },
+          }
+        : {}),
     },
-    include: {
-      portfolioPictures: true,
-    },
+    ...(includePortfolioPictures
+      ? { include: { portfolioPictures: true } }
+      : {}),
+  });
+}
+
+export function createArtistForAuth(userId, from, to) {
+  return createArtist(to, userId, {
+    client: from,
+    includePortfolioPictures: false,
+    includeBiography: false,
   });
 }
 

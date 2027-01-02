@@ -2,6 +2,8 @@ import bcrypt from "bcrypt";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import prisma from "../../prisma.js";
 import { sendPasswordResetEmail } from "../../services/emailService.js";
+import { createArtistForAuth } from "../myProfile/artist.service.js";
+import { createCommissionerForAuth } from "../myProfile/commissioner.service.js";
 
 const passwordResetRequestMessage =
   "If an account with that email exists, a password reset link will be sent.";
@@ -194,7 +196,6 @@ export async function registerUser(data, userId) {
       });
 
       const profileData = {
-        id: registration.id,
         surname,
         familyName,
         country,
@@ -203,9 +204,9 @@ export async function registerUser(data, userId) {
       };
 
       if (accountType === "artist") {
-        await transaction.artist.create({ data: profileData });
+        await createArtistForAuth(registration.id, transaction, profileData);
       } else {
-        await transaction.commissioner.create({ data: profileData });
+        await createCommissionerForAuth(registration.id, transaction, profileData);
       }
 
       return registration;

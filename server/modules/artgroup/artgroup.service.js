@@ -36,6 +36,27 @@ const countWarCompletions = (database, artGroupId, startedAt, endsAt) =>
     },
   });
 
+export async function findArtgroupForRetainer(_userId, transaction, data) {
+  return transaction.artGroup.findUnique({
+    where: { id: data.artGroupId },
+    select: { id: true },
+  });
+}
+
+export function findManyArtgroupsForCommission(database, data) {
+  return database.artGroup.findMany({
+    where: { id: { in: data.artGroupIds } },
+    select: { id: true },
+  });
+}
+
+export function findUniqueArtgroupArtistForCommission(database, data) {
+  return database.artGroupArtist.findUnique({
+    where: { artistId: data.artistId },
+    select: { artGroupId: true },
+  });
+}
+
 export async function settleExpiredWars() {
   const now = new Date();
   const expiredWars = await prisma.artGroupWar.findMany({

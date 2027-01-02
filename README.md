@@ -314,3 +314,5 @@ It´s the first day of the year, I just finished refactoring my backend code and
 ### Still some parts are not quite sitting yet - 01_01_2027
 
 My code quality is not at its best yet. I still have some Business logic in route handlers and services are accessing prisma modules from other modules. I will continue to work on this.
+
+02_02_2027: My backend restructuring is in place, there should be no cross module prisma accesses and the refactoring is also complete and very clear.

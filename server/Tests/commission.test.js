@@ -68,6 +68,7 @@ vi.mock("../../server/modules/commission/chat.service.js", () => ({
 }));
 
 import commissionRouter from "../../server/modules/commission/commission.routes.js";
+import { createCommissionForRetainer } from "../../server/modules/commission/commission.service.js";
 
 function matchesPath(routePath, targetPath) {
   return Array.isArray(routePath)
@@ -1146,6 +1147,16 @@ describe("retainer.service.createRetainer", () => {
       }),
     ).rejects.toMatchObject({ status: 400, message: "Cadence must be WEEKLY or MONTHLY." });
 
+    prismaMock.artGroup.findUnique.mockResolvedValue(null);
+    await expect(
+      createRetainer("commissioner-1", {
+        prompt: "Portrait",
+        budget: 100,
+        cadence: "WEEKLY",
+        artGroupId: "missing-group",
+      }),
+    ).rejects.toMatchObject({ status: 404, message: "Art group not found." });
+
     prismaMock.artGroup.findUnique.mockResolvedValue({ id: "group-1" });
     prismaMock.retainer.create.mockResolvedValue({ id: "retainer-1", prompt: "Portrait" });
     const created = await createRetainer("commissioner-1", {
@@ -1436,6 +1447,20 @@ describe("retainer.service.respondToRetainerOffer", () => {
     prismaMock.chat.upsert.mockResolvedValue({ id: "chat-1" });
     prismaMock.retainerCycle.update.mockResolvedValue({});
     await expect(respondToRetainerOffer("r1", "cycle-1", "artist-1", "accept")).resolves.toMatchObject({ outcome: "accepted", commission: { id: "commission-1" } });
+    expect(prismaMock.commission.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        commissionerId: "commissioner-1",
+        prompt: "Portrait",
+        budget: 100,
+        timeline: null,
+        started: true,
+        fusionCommission: false,
+        artists: { create: { artistId: "artist-1" } },
+        artGroups: { create: { artGroupId: "group-1" } },
+        enteredAt: expect.any(Date),
+        startedAt: expect.any(Date),
+      }),
+    });
     expect(prismaMock.chat.upsert).toHaveBeenCalledOnce();
   });
 });
