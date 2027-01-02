@@ -2,9 +2,24 @@
 
 Human Renaissance is a marketplace-web-app for freelancers and commissioners. Its aim is to rethink communication between artists and partners and shape it new through new interaction concepts!
 
+## Feature list
+
+- A commission marketplace with applications, multi-artist commissions, and art-group collaborations.
+- Commission workspaces with tasks, chat, unread-message tracking, price offers, and audio/video calls.
+- Art groups with membership management, shared artboards, and recurring retainer commissions.
+- Territorial art: groups draw on a shared map, grow their territory through completed commissions, and compete in art wars.
+- Art war: Battles between art groups on who completes more commissions in a 5 day time window.
+
 ## Additional Info
 
-There is another Readme called README_AI.md. It´s for the distinction between my ReadMe entries and the ones of the Agent. If something here is written by an agent (which will be very little), it is because it says a very similiar thing I want to say.
+There is another Readme called README_AI.md. It´s for the distinction between my ReadMe entries and the ones of the Agent. If something here is written by an agent (which will be very little), it is because it says a very similiar thing I want to say. Although I should say, that I didn´t take any care of it. This, what you are currently reading, is the heart of this developement.
+
+## Concept
+
+The core idea of this app is to reshape the communciation of commissioners and artists when talking business. I wanted to achieve this idea through new interaction concepts, such as the community features where you can battle other communities and so on.
+I still tried to keep the UX very lean, so people have a clearer cognitive model of the app and know exactly what it is for. I just like elegant designs more because they fullfill their purpose much more easier.
+The initial idea was to brand it as a no-ai--go-human-art policy but after a presentation at my uni I never really brought it up again, but I gotta say it would be a good marketing strategy.
+So because of that the UI is trying to create a pen-and-paper feeling with it´s white background with grid background, black typo and orange marker highlighting. For divider borders I often used a box-shadow inset so it looks like a cut-out piece in a book. In a way the UI is also trying to be human-made.
 
 ## Tech Stack
 
@@ -26,55 +41,13 @@ Hierarchy: 1 Commission belongs to 1 commissioner
             Each commission has one chat; fusion commissions share a group chat,
             separate from chats for other commissions
 
+Modules: Artgroup, Auth, Commission, MyProfile and Retainer
+
 Data Scheme:
 
-registrations       artists              commissioners
---------------      ----------------     ----------------
-id                  id                   id
-email               surname               surname
-password_hash       name                  name
-                    biography             biography
-                    city                  city
-                    zip_code              zip_code
-                    country               country
+The full data schema can be found in [server/schema.prisma] - I didn´t wanted to copy the whole thing here.
 
-
-commissions         art_groups            chats
-----------------    ----------------      ----------------
-id                  id                    id
-commissionerId FK   artStyle              artistId FK
-prompt              visibility            commissionerId FK
-budget                                      createdAt
-timeline
-started
-fusionCommission
-                                            lastMessageAt
-
-
-commission_artists  commission_applicants art_group_artists
-------------------  --------------------  ----------------
-commissionId FK      commissionId FK       artGroupId FK
-artistId FK          artistId FK           artistId FK UNIQUE
-
-
-messages
---------
-id
-chatId FK
-senderId
-senderType
-type
-content / picture / speechMemo
-sentAt
-
-chat_reads
-----------
-chatId FK
-participantId FK
-lastReadAt
-lastReadMessageId
-
-# Documentation
+# Change log
 
 ## Initial Commit 24_10_2026
 
@@ -315,4 +288,8 @@ It´s the first day of the year, I just finished refactoring my backend code and
 
 My code quality is not at its best yet. I still have some Business logic in route handlers and services are accessing prisma modules from other modules. I will continue to work on this.
 
-02_02_2027: My backend restructuring is in place, there should be no cross module prisma accesses and the refactoring is also complete and very clear.
+02_01_2027: My backend restructuring is in place, there should be no cross module prisma accesses and the refactoring is also complete and very clear.
+
+## Everything is set now - 02_01_2027
+
+I took care of the chaos of my backend code, with that the current developement cycle will come to an end.
